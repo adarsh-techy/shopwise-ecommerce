@@ -1,21 +1,22 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from './app/hooks';
 import { bootstrapAuth, selectAuthLoading, selectUser } from './features/auth/authSlice';
 import StoreLayout from './layouts/StoreLayout.jsx';
 import AdminLayout from './layouts/AdminLayout.jsx';
-import Shop from './pages/Shop.jsx';
-import ProductDetail from './pages/ProductDetail.jsx';
-import Cart from './pages/Cart.jsx';
-import Orders from './pages/Orders.jsx';
-import Profile from './pages/Profile.jsx';
-import Login from './pages/Login.jsx';
-import Register from './pages/Register.jsx';
-import Dashboard from './admin/Dashboard.jsx';
-import AdminUsers from './admin/Users.jsx';
-import AdminCategories from './admin/Categories.jsx';
-import AdminProducts from './admin/Products.jsx';
-import AdminOrders from './admin/Orders.jsx';
+const Shop = lazy(() => import('./pages/Shop.jsx'));
+const ProductDetail = lazy(() => import('./pages/ProductDetail.jsx'));
+const Cart = lazy(() => import('./pages/Cart.jsx'));
+const Orders = lazy(() => import('./pages/Orders.jsx'));
+const Profile = lazy(() => import('./pages/Profile.jsx'));
+const Login = lazy(() => import('./pages/Login.jsx'));
+const Register = lazy(() => import('./pages/Register.jsx'));
+const NotFound = lazy(() => import('./pages/NotFound.jsx'));
+const Dashboard = lazy(() => import('./admin/Dashboard.jsx'));
+const AdminUsers = lazy(() => import('./admin/Users.jsx'));
+const AdminCategories = lazy(() => import('./admin/Categories.jsx'));
+const AdminProducts = lazy(() => import('./admin/Products.jsx'));
+const AdminOrders = lazy(() => import('./admin/Orders.jsx'));
 
 function RequireAuth({ role, children }) {
   const user = useAppSelector(selectUser);
@@ -36,6 +37,7 @@ export default function App() {
   }, [dispatch]);
 
   return (
+    <Suspense fallback={<div className="page-loading">Loading...</div>}>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -56,7 +58,8 @@ export default function App() {
         <Route path="orders" element={<AdminOrders />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
   );
 }

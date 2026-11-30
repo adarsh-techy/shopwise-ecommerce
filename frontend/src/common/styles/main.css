@@ -546,3 +546,9 @@ h1 { font-weight: 800; }
   .user-menu { gap: 6px; }
   .user-menu .btn { padding: 6px 10px; font-size: 13px; }
 }
+
+.notfound { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: #f6f7fb; }
+.notfound-code { font-size: clamp(72px, 18vw, 140px); font-weight: 800; line-height: 1; letter-spacing: -4px; background: linear-gradient(135deg, #6366f1, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.notfound h1 { margin: 12px 0 6px; font-size: 26px; }
+.notfound p { color: #64748b; max-width: 360px; margin: 0 0 22px; }
+.notfound-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
