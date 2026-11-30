@@ -3,11 +3,12 @@ import { useAppDispatch, useAppSelector } from '../app/hooks';
 import { fetchCategoryTree } from '../features/categories/categoriesSlice';
 import { deleteProduct, fetchProducts, saveProduct } from '../features/products/productsSlice';
 import { ADMIN_PAGE_SIZE, LOW_STOCK_LIMIT } from '../common/constants';
+import { api } from '../common/api/client';
 import { errMsg, money } from '../common/utils/format';
 import { flattenTree } from '../common/components/CategoryTree.jsx';
 import { Badge, ErrorNote, Modal, Pager, ProductThumb, Spinner } from '../common/components/ui.jsx';
 
-const blank = { name: '', sku: '', description: '', price: '', salePrice: '', stock: 0, category: '', status: 'active' };
+const blank = { name: '', sku: '', description: '', image: '', price: '', salePrice: '', stock: 0, category: '', status: 'active' };
 
 export default function Products() {
   const dispatch = useAppDispatch();
@@ -38,7 +39,7 @@ export default function Products() {
   const openNew = () => { setFormError(''); setModal({ ...blank, category: cats[0]?._id || '' }); };
   const openEdit = (p) => {
     setFormError('');
-    setModal({ id: p._id, name: p.name, sku: p.sku, description: p.description || '', price: p.price, salePrice: p.salePrice ?? '', stock: p.stock, category: p.category?._id || '', status: p.status });
+    setModal({ id: p._id, name: p.name, sku: p.sku, description: p.description || '', image: p.image || '', price: p.price, salePrice: p.salePrice ?? '', stock: p.stock, category: p.category?._id || '', status: p.status });
   };
 
   async function save() {
@@ -46,6 +47,7 @@ export default function Products() {
       name: modal.name,
       sku: modal.sku,
       description: modal.description,
+      image: modal.image,
       price: Number(modal.price),
       salePrice: modal.salePrice === '' ? null : Number(modal.salePrice),
       stock: Number(modal.stock),
@@ -68,6 +70,21 @@ export default function Products() {
       load();
     } catch (e) {
       setError(errMsg(e));
+    }
+  }
+
+  async function pickImage(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setFormError('');
+    const data = new FormData();
+    data.append('image', file);
+    try {
+      const r = await api.upload('/uploads', data);
+      setModal((m) => ({ ...m, image: r.data.url }));
+    } catch (err) {
+      setFormError(errMsg(err));
     }
   }
 
@@ -97,7 +114,7 @@ export default function Products() {
             <tbody>
               {items.map((p) => (
                 <tr key={p._id}>
-                  <td data-label="Product"><div className="user-cell"><ProductThumb name={p.name} size="xs" /><div><strong>{p.name}</strong><div className="muted small">{p.sku}</div></div></div></td>
+                  <td data-label="Product"><div className="user-cell"><ProductThumb name={p.name} size="xs" image={p.image} /><div><strong>{p.name}</strong><div className="muted small">{p.sku}</div></div></div></td>
                   <td data-label="Category">{p.category?.name}</td>
                   <td data-label="Price" className="right">
                     {money(p.effectivePrice)}
@@ -128,6 +145,19 @@ export default function Products() {
             <label className="field"><span>SKU</span><input value={modal.sku} onChange={set('sku')} /></label>
           </div>
           <label className="field"><span>Description</span><textarea rows="3" value={modal.description} onChange={set('description')} /></label>
+          <div className="image-field">
+            <ProductThumb name={modal.name || 'Product'} category="" size="sm" image={modal.image} />
+            <div className="image-inputs">
+              <label className="field">
+                <span>Image URL or upload</span>
+                <input value={modal.image} onChange={set('image')} placeholder="https://... or /images/..." />
+              </label>
+              <label className="btn btn-ghost btn-sm upload-btn">
+                Upload image
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={pickImage} hidden />
+              </label>
+            </div>
+          </div>
           <div className="grid-3">
             <label className="field"><span>Price (₹)</span><input type="number" min="0" value={modal.price} onChange={set('price')} /></label>
             <label className="field"><span>Sale price (₹)</span><input type="number" min="0" value={modal.salePrice} onChange={set('salePrice')} placeholder="Optional" /></label>

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '../app/hooks';
-import { addItem } from '../features/cart/cartSlice';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useAddToCart, useAppDispatch, useAppSelector } from '../app/hooks';
 import { fetchProduct } from '../features/products/productsSlice';
 import { money } from '../common/utils/format';
 import { ErrorNote, ProductThumb, Spinner } from '../common/components/ui.jsx';
@@ -9,6 +8,8 @@ import { ErrorNote, ProductThumb, Spinner } from '../common/components/ui.jsx';
 export default function ProductDetail() {
   const { id } = useParams();
   const dispatch = useAppDispatch();
+  const addToCart = useAddToCart();
+  const navigate = useNavigate();
   const { current: product, related, currentError } = useAppSelector((s) => s.products);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
@@ -29,7 +30,7 @@ export default function ProductDetail() {
         <Link to="/">Shop</Link> / <span>{product.category?.name}</span> / <span>{product.name}</span>
       </div>
       <div className="card detail">
-        <ProductThumb name={product.name} category={product.category?.name} size="lg" />
+        <ProductThumb name={product.name} category={product.category?.name} size="lg" image={product.image} />
         <div className="detail-info">
           <span className="product-cat">{product.category?.name}</span>
           <h1>{product.name}</h1>
@@ -55,15 +56,22 @@ export default function ProductDetail() {
               <button onClick={() => setQty(Math.min(product.stock, qty + 1))}>+</button>
             </div>
             <button
-              className="btn btn-primary btn-lg"
+              className="btn btn-ghost-primary btn-lg"
               disabled={product.stock < 1}
               onClick={() => {
-                dispatch(addItem({ product, qty }));
+                if (!addToCart(product, qty)) return;
                 setAdded(true);
                 setTimeout(() => setAdded(false), 1800);
               }}
             >
               {added ? 'Added ✓' : 'Add to cart'}
+            </button>
+            <button
+              className="btn btn-dark btn-lg"
+              disabled={product.stock < 1}
+              onClick={() => navigate(`/checkout?buy=${product._id}&qty=${qty}`)}
+            >
+              Buy now
             </button>
           </div>
         </div>
@@ -75,7 +83,7 @@ export default function ProductDetail() {
           <div className="related-grid">
             {related.map((p) => (
               <Link key={p._id} to={`/products/${p._id}`} className="card related-card">
-                <ProductThumb name={p.name} category={p.category?.name} size="sm" />
+                <ProductThumb name={p.name} category={p.category?.name} size="sm" image={p.image} />
                 <div>
                   <strong>{p.name}</strong>
                   <div className="muted">{money(p.effectivePrice)}</div>

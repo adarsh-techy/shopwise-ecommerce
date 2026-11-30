@@ -2,13 +2,17 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../app/hooks';
 import { logout, selectUser } from '../features/auth/authSlice';
+import { can } from '../common/utils/access';
+import Logo from '../common/components/Logo.jsx';
 
 const links = [
-  ['/admin', 'Dashboard', '▦', true],
-  ['/admin/orders', 'Orders', '☰'],
-  ['/admin/products', 'Products', '◧'],
-  ['/admin/categories', 'Categories', '⌥'],
-  ['/admin/users', 'Users', '☺'],
+  ['/admin', 'Dashboard', '▦', null, true],
+  ['/admin/orders', 'Orders', '☰', 'orders.manage'],
+  ['/admin/products', 'Products', '◧', 'products.manage'],
+  ['/admin/categories', 'Categories', '⌥', 'categories.manage'],
+  ['/admin/users', 'Users', '☺', 'users.manage'],
+  ['/admin/roles', 'Roles', '⚿', 'roles.manage'],
+  ['/admin/carts', 'Carts', '▤', 'carts.view'],
 ];
 
 export default function AdminLayout() {
@@ -24,15 +28,15 @@ export default function AdminLayout() {
     <div className="admin">
       <header className="admin-topbar">
         <button className="icon-btn menu-btn" onClick={() => setOpen(true)} aria-label="Open menu">☰</button>
-        <div className="brand"><span className="brand-mark">S</span>Shopwise</div>
+        <Logo />
         <div className="avatar sm">{user.name[0].toUpperCase()}</div>
       </header>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <aside className={`admin-side ${open ? 'open' : ''}`}>
-        <div className="brand light"><span className="brand-mark">S</span>Shopwise</div>
+        <Logo light />
         <span className="side-label">Manage</span>
         <nav>
-          {links.map(([to, label, icon, end]) => (
+          {links.filter(([, , , perm]) => !perm || can(user, perm)).map(([to, label, icon, , end]) => (
             <NavLink key={to} to={to} end={end}>
               <span className="nav-icon">{icon}</span>
               {label}

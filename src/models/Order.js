@@ -21,6 +21,7 @@ const orderSchema = new mongoose.Schema(
     totalAmount: { type: Number, required: true },
     status: { type: String, enum: ORDER_STATUSES, default: 'pending' },
     shippingAddress: { type: String, trim: true },
+    paymentMethod: { type: String, enum: ['cod', 'upi', 'card'], default: 'cod' },
     statusHistory: [
       {
         status: String,

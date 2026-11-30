@@ -1,7 +1,9 @@
 const productService = require('../services/productService');
 const asyncHandler = require('../utils/asyncHandler');
 
-const isAdmin = (req) => req.user && req.user.role === 'admin';
+const { can } = require('../middleware/auth');
+
+const isAdmin = (req) => can(req, 'products.manage');
 
 exports.create = asyncHandler(async (req, res) => {
   const product = await productService.create(req.body);

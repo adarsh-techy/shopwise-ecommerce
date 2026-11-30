@@ -22,3 +22,9 @@ export const SORT_OPTIONS = [
 export const LOW_STOCK_LIMIT = 5;
 export const SHOP_PAGE_SIZE = 9;
 export const ADMIN_PAGE_SIZE = 10;
+
+export const PAYMENT_METHODS = [
+  { value: 'cod', label: 'Cash on delivery', hint: 'Pay in cash when the order arrives' },
+  { value: 'upi', label: 'UPI on delivery', hint: 'Pay by UPI to the delivery partner' },
+  { value: 'card', label: 'Card on delivery', hint: 'Pay by card machine at your door' },
+];

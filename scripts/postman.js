@@ -60,10 +60,13 @@ const collection = {
     {
       name: 'Users',
       item: [
+        req('Forgot password', 'POST', '/auth/forgot-password', { body: { email: 'customer@example.com' } }),
         req('My profile', 'GET', '/users/me', { auth: cust }),
-        req('Update my profile', 'PATCH', '/users/me', { auth: cust, body: { name: 'New Name', phone: '9999999999' } }),
+        req('Update my profile', 'PATCH', '/users/me', { auth: cust, body: { name: 'New Name', phone: '9999999999', address: '12 MG Road, Kochi' } }),
         req('List users (admin)', 'GET', '/users', { auth: admin, query: [['page', '1'], ['limit', '10'], ['role', 'customer']] }),
         req('Get user (admin)', 'GET', '/users/{{userId}}', { auth: admin }),
+        req('Create user (admin)', 'POST', '/users', { auth: admin, body: { name: 'Meera', email: 'meera@example.com', password: 'Password1', role: 'customer' } }),
+        req('Change user role (admin)', 'PATCH', '/users/{{userId}}/role', { auth: admin, body: { role: 'manager' } }),
         req('Deactivate user (admin)', 'PATCH', '/users/{{userId}}/status', { auth: admin, body: { isActive: false } }),
         req('Activate user (admin)', 'PATCH', '/users/{{userId}}/status', { auth: admin, body: { isActive: true } }),
       ],
@@ -101,11 +104,29 @@ const collection = {
       ],
     },
     {
+      name: 'Roles',
+      item: [
+        req('List permissions', 'GET', '/permissions', { auth: admin }),
+        req('List roles', 'GET', '/roles', { auth: admin }),
+        req('Create role', 'POST', '/roles', { auth: admin, body: { name: 'support', description: 'Handles orders', permissions: ['orders.manage', 'carts.view'] } }),
+        req('Update role', 'PUT', '/roles/support', { auth: admin, body: { permissions: ['orders.manage'] } }),
+        req('Delete role', 'DELETE', '/roles/support', { auth: admin }),
+      ],
+    },
+    {
+      name: 'Carts and uploads',
+      item: [
+        req('Save my cart', 'PUT', '/cart', { auth: cust, body: { items: [{ productId: '{{productId}}', quantity: 1 }] } }),
+        req('My cart', 'GET', '/cart', { auth: cust }),
+        req('All carts (admin)', 'GET', '/carts', { auth: admin }),
+      ],
+    },
+    {
       name: 'Orders',
       item: [
         req('Place order (customer)', 'POST', '/orders', {
           auth: cust,
-          body: { items: [{ productId: '{{productId}}', quantity: 2 }], shippingAddress: '12 MG Road, Kochi' },
+          body: { items: [{ productId: '{{productId}}', quantity: 2 }], shippingAddress: '12 MG Road, Kochi', paymentMethod: 'cod' },
           event: saveVar('orderId', 'r.data._id'),
         }),
         req('My orders', 'GET', '/orders', { auth: cust, query: [['page', '1'], ['limit', '10']] }),

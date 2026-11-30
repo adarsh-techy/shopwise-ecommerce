@@ -5,5 +5,5 @@ const target = process.env.API_URL || 'http://localhost:3000';
 
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, proxy: { '/api': target } },
+  server: { port: 5173, proxy: { '/api': target, '/uploads': target, '/images': target } },
 });

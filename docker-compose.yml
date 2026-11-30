@@ -14,5 +14,8 @@ services:
       JWT_EXPIRES_IN: 1d
     depends_on:
       - mongo
+    volumes:
+      - uploads:/app/uploads
 volumes:
+  uploads:
   mongo-data:

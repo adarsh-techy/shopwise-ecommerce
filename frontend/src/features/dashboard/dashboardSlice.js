@@ -4,12 +4,14 @@ import { LOW_STOCK_LIMIT } from '../../common/constants';
 
 export const fetchDashboard = createAsyncThunk('dashboard/fetch', async (_, { rejectWithValue }) => {
   try {
+    const safe = (call, fallback) => call.catch(() => fallback);
+    const empty = { data: [], meta: { total: 0 } };
     const [users, products, orders, pending, recent, all] = await Promise.all([
-      api.get('/users', { limit: 1 }),
+      safe(api.get('/users', { limit: 1 }), empty),
       api.get('/products', { limit: 1 }),
-      api.get('/orders', { limit: 1 }),
-      api.get('/orders', { limit: 1, status: 'pending' }),
-      api.get('/orders', { limit: 6 }),
+      safe(api.get('/orders', { limit: 1 }), empty),
+      safe(api.get('/orders', { limit: 1, status: 'pending' }), empty),
+      safe(api.get('/orders', { limit: 6 }), empty),
       api.get('/products', { limit: 100, sort: 'name_asc' }),
     ]);
     return {

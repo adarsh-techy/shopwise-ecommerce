@@ -1,6 +1,7 @@
 const Category = require('../models/Category');
 const categoryService = require('../services/categoryService');
 const AppError = require('../utils/AppError');
+const { can } = require('../middleware/auth');
 const asyncHandler = require('../utils/asyncHandler');
 const { getPaging, pageMeta } = require('../utils/pagination');
 
@@ -42,7 +43,7 @@ exports.getOne = asyncHandler(async (req, res) => {
 });
 
 exports.tree = asyncHandler(async (req, res) => {
-  const isAdmin = req.user && req.user.role === 'admin';
+  const isAdmin = can(req, 'categories.manage');
   const tree = await categoryService.getTree({ onlyActive: !isAdmin });
   res.json({ success: true, data: tree });
 });

@@ -33,6 +33,23 @@ export const register = createAsyncThunk('auth/register', async (form, thunk) =>
   }
 });
 
+export const forgotPassword = createAsyncThunk('auth/forgot', async (email, thunk) => {
+  try {
+    const r = await api.post('/auth/forgot-password', { email });
+    return r.data || null;
+  } catch (e) {
+    return fail(e, thunk);
+  }
+});
+
+export const resetPassword = createAsyncThunk('auth/reset', async (body, thunk) => {
+  try {
+    return (await api.post('/auth/reset-password', body)).message;
+  } catch (e) {
+    return fail(e, thunk);
+  }
+});
+
 export const updateProfile = createAsyncThunk('auth/updateProfile', async (body, thunk) => {
   try {
     return (await api.patch('/users/me', body)).data;

@@ -16,6 +16,7 @@ const productSchema = new mongoose.Schema(
         message: 'salePrice cannot be higher than price',
       },
     },
+    image: { type: String, trim: true, default: '' },
     stock: { type: Number, required: true, min: 0, default: 0 },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
     status: { type: String, enum: ['active', 'inactive'], default: 'active' },

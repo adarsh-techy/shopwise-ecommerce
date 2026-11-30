@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="Office Desktop i5">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dbeafe"/><stop offset="1" stop-color="#bfdbfe"/></linearGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#0f172a" flood-opacity="0.28"/></filter></defs>
+<rect width="800" height="800" fill="url(#bg)"/>
+<ellipse cx="400" cy="660" rx="230" ry="26" fill="#0f172a" opacity="0.12"/>
+<g filter="url(#sh)"><rect x="150" y="150" width="340" height="230" rx="16" fill="#1f2937"/>
+<rect x="164" y="164" width="312" height="202" rx="8" fill="url(#scr)"/>
+<defs><linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs>
+<rect x="296" y="380" width="48" height="60" fill="#374151"/><rect x="236" y="436" width="168" height="16" rx="8" fill="#4b5563"/>
+<rect x="500" y="220" width="150" height="360" rx="14" fill="#111827"/>
+<rect x="520" y="250" width="110" height="10" rx="5" fill="#374151"/><circle cx="575" cy="470" r="34" fill="#1f2937" stroke="#3b82f6" stroke-width="6"/>
+<circle cx="575" cy="470" r="8" fill="#3b82f6"/><circle cx="548" cy="540" r="8" fill="#3b82f6"/>
+<rect x="180" y="500" width="260" height="40" rx="10" fill="#e2e8f0"/><rect x="200" y="512" width="220" height="6" rx="3" fill="#94a3b8"/><rect x="200" y="524" width="220" height="6" rx="3" fill="#94a3b8"/></g></svg>

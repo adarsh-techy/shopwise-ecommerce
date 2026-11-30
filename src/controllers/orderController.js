@@ -1,7 +1,8 @@
 const orderService = require('../services/orderService');
+const { can } = require('../middleware/auth');
 const asyncHandler = require('../utils/asyncHandler');
 
-const ctx = (req) => ({ userId: req.user._id, isAdmin: req.user.role === 'admin' });
+const ctx = (req) => ({ userId: req.user._id, isAdmin: can(req, 'orders.manage') });
 
 exports.create = asyncHandler(async (req, res) => {
   const order = await orderService.createOrder(req.user._id, req.body);

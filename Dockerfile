@@ -4,6 +4,8 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 COPY src ./src
 COPY scripts ./scripts
+COPY public ./public
+RUN mkdir -p uploads && chown node:node uploads
 ENV NODE_ENV=production
 EXPOSE 3000
 USER node

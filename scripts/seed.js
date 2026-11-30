@@ -4,6 +4,8 @@ const User = require('../src/models/User');
 const Product = require('../src/models/Product');
 const categoryService = require('../src/services/categoryService');
 const Category = require('../src/models/Category');
+const Role = require('../src/models/Role');
+const roleService = require('../src/services/roleService');
 
 async function findOrCreateCategory(name, parent) {
   const existing = await Category.findOne({ name, parent: parent ? parent._id : null });
@@ -12,6 +14,12 @@ async function findOrCreateCategory(name, parent) {
 
 async function run() {
   await connectDb();
+  await roleService.ensureDefaults();
+  await Role.updateOne(
+    { name: 'manager' },
+    { $setOnInsert: { description: 'Runs the catalogue and orders', permissions: ['categories.manage', 'products.manage', 'orders.manage', 'carts.view'] } },
+    { upsert: true }
+  );
 
   const email = process.env.ADMIN_EMAIL || 'admin@example.com';
   if (!(await User.exists({ email }))) {
@@ -57,7 +65,9 @@ async function run() {
     { name: 'Designing Data-Intensive Applications', sku: 'BK-DDIA', price: 1799, salePrice: 1499, stock: 40, category: books._id },
   ];
   for (const p of products) {
-    await Product.updateOne({ sku: p.sku }, { $setOnInsert: p }, { upsert: true });
+    const image = `/images/${p.sku.toLowerCase()}.svg`;
+    await Product.updateOne({ sku: p.sku }, { $setOnInsert: { ...p, image } }, { upsert: true });
+    await Product.updateOne({ sku: p.sku, $or: [{ image: { $exists: false } }, { image: '' }] }, { $set: { image } });
   }
 
   console.log('Seed done');

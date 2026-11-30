@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' };
 const icons = {
@@ -41,10 +41,18 @@ const palette = [
   ['#14b8a6', '#22c55e'],
 ];
 
-export function ProductThumb({ name, category = '', size = 'md' }) {
+export function ProductThumb({ name, category = '', size = 'md', image = '' }) {
+  const [failed, setFailed] = useState(false);
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const [a, b] = palette[h % palette.length];
+  if (image && !failed) {
+    return (
+      <div className={`thumb thumb-${size} has-image`}>
+        <img src={image} alt={name} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+      </div>
+    );
+  }
   return (
     <div className={`thumb thumb-${size}`} style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}>
       <span className="thumb-glow" />

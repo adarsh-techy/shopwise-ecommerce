@@ -22,7 +22,9 @@ The seed script creates an admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (defaults
 
 ```bash
 docker compose up --build
-docker compose exec api node scripts/seed.js   # optional
+docker compose exec api node scripts/seed.js
+public/images/    seeded product illustrations
+uploads/         admin uploads (created at runtime)   # optional
 ```
 
 ### Tests
@@ -54,7 +56,8 @@ Run the API first (and `npm run seed` in the root for demo data). Seeded logins:
 
 Customer side: browse with the category tree, search, price filter, sorting, product page, cart,
 checkout, order tracking and cancel, profile. Admin side (`/admin`): dashboard, orders (move through
-statuses), products (create/edit/delete), nested categories, users (activate/deactivate).
+statuses), products (create/edit/delete, image upload), nested categories, users (create, change
+role, activate/deactivate), roles and permissions, customer carts.
 If the API runs somewhere else, start it with `API_URL=http://host:port npm run dev`.
 Screenshots are in `docs/screenshots/`.
 
@@ -74,19 +77,29 @@ All responses look like `{ "success": true, "data": ..., "meta": ... }`. Errors 
 | POST | /auth/register | public (always creates a customer) |
 | POST | /auth/login | public |
 | GET / PATCH | /users/me | logged in |
-| GET | /users | admin (filters: role, isActive, search, page, limit) |
-| GET | /users/:id | admin |
-| PATCH | /users/:id/status | admin (`{ "isActive": false }`) |
+| POST | /auth/forgot-password | public, returns a reset token in non-production (no SMTP) |
+| POST | /auth/reset-password | public, `{ token, password }`, token lasts 30 min and works once |
+| GET | /users | `users.manage` (filters: role, isActive, search, page, limit) |
+| POST | /users | `users.manage`, create a user with any existing role |
+| GET | /users/:id | `users.manage` |
+| PATCH | /users/:id/status | `users.manage` (`{ "isActive": false }`) |
+| PATCH | /users/:id/role | `users.manage` (`{ "role": "manager" }`, not your own role) |
+| GET | /permissions | `roles.manage` or `users.manage` |
+| GET | /roles | `roles.manage` or `users.manage` |
+| POST / PUT / DELETE | /roles(/:name) | `roles.manage` (built-in roles cannot be deleted, admin is locked) |
+| GET / PUT | /cart | customer, the cart is saved per user |
+| GET | /carts, /carts/:id | `carts.view` (admin sees customers' carts) |
+| POST | /uploads | `products.manage`, multipart field `image` (jpg, png, webp, gif, 2 MB), returns a url |
 | GET | /categories/tree | public, full nested hierarchy |
 | GET | /categories, /categories/:id | public |
-| POST / PUT / DELETE | /categories(/:id) | admin |
+| POST / PUT / DELETE | /categories(/:id) | `categories.manage` |
 | GET | /products | public, search, category, minPrice, maxPrice, sort, page, limit |
 | GET | /products/:id | public |
-| POST / PUT / DELETE | /products(/:id) | admin |
+| POST / PUT / DELETE | /products(/:id) | `products.manage` |
 | POST | /orders | customer |
 | GET | /orders, /orders/:id | customer (own only) or admin (all) |
 | PATCH | /orders/:id/cancel | customer, own pending orders |
-| PATCH | /orders/:id/status | admin |
+| PATCH | /orders/:id/status | `orders.manage` |
 
 Product sort values: `price_asc`, `price_desc`, `newest`, `oldest`, `name_asc`, `name_desc`.
 Admins calling the product endpoints also see inactive products.
@@ -94,8 +107,24 @@ Admins calling the product endpoints also see inactive products.
 Order body:
 
 ```json
-{ "items": [{ "productId": "...", "quantity": 2 }], "shippingAddress": "..." }
+{ "items": [{ "productId": "...", "quantity": 2 }], "shippingAddress": "...", "paymentMethod": "cod" }
 ```
+
+## Roles and permissions
+
+Permissions are fixed keys: `users.manage`, `roles.manage`, `categories.manage`, `products.manage`,
+`orders.manage`, `carts.view`. A role is a named set of them, stored in MongoDB. `admin` always has
+all of them. `customer` has none and can shop and order. Admins can create more roles (for example
+`manager`) from the Roles page or the API and assign them to users. The permission check runs in
+middleware on every request, so a change to a role applies immediately. Customers keep their own
+cart on the server, so staff with `carts.view` can see it.
+
+Product images: a product has an `image` string (a URL or a path). Admins can type a URL or upload a
+file. Uploads go to `UPLOAD_DIR` (default `uploads/`) and are served from `/uploads`. The seeded
+products use the illustrations in `public/images`, served from `/images`.
+
+Password reset has no email service. In development the forgot-password response includes the
+token and the page links straight to the reset form. In production nothing is returned.
 
 ## How some things work
 
@@ -134,7 +163,7 @@ Request logging is morgan (disabled in tests).
 ```
 src/
   config/        env + db connection
-  models/        User, Category, Product, Order
+  models/        User, Role, Category, Product, Order, Cart
   validators/    Joi schemas
   middleware/    auth, validation, rate limit, error handler
   controllers/   thin request/response layer
@@ -148,4 +177,4 @@ docs/            Postman collection
 
 ## Env vars
 
-See `.env.example`. `MONGO_URI` and `JWT_SECRET` are required, the app won't start without them.
+See `.env.example`. `UPLOAD_DIR` sets where uploaded images are stored. `MONGO_URI` and `JWT_SECRET` are required, the app won't start without them.

@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
+const roleService = require('../services/roleService');
 const { getPaging, pageMeta } = require('../utils/pagination');
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -33,6 +34,24 @@ exports.setStatus = asyncHandler(async (req, res) => {
     throw new AppError('You cannot deactivate your own account', 400);
   }
   const user = await User.findByIdAndUpdate(req.params.id, { isActive: req.body.isActive }, { new: true });
+  if (!user) throw new AppError('User not found', 404);
+  res.json({ success: true, data: user });
+});
+
+exports.create = asyncHandler(async (req, res) => {
+  await roleService.assertExists(req.body.role);
+  const email = req.body.email.toLowerCase();
+  if (await User.exists({ email })) throw new AppError('Email is already registered', 409);
+  const user = await User.create({ ...req.body, email });
+  res.status(201).json({ success: true, data: user });
+});
+
+exports.setRole = asyncHandler(async (req, res) => {
+  if (String(req.user._id) === req.params.id) {
+    throw new AppError('You cannot change your own role', 400);
+  }
+  await roleService.assertExists(req.body.role);
+  const user = await User.findByIdAndUpdate(req.params.id, { role: req.body.role }, { new: true });
   if (!user) throw new AppError('User not found', 404);
   res.json({ success: true, data: user });
 });

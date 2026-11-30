@@ -38,7 +38,20 @@ async function request(method, path, { body, query } = {}) {
   return json;
 }
 
+async function upload(path, formData) {
+  const token = getToken();
+  const res = await fetch(`/api${path}`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: formData,
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(json.message || 'Upload failed', res.status, json.errors);
+  return json;
+}
+
 export const api = {
+  upload,
   get: (p, query) => request('GET', p, { query }),
   post: (p, body) => request('POST', p, { body }),
   put: (p, body) => request('PUT', p, { body }),

@@ -1,40 +1,63 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '../app/hooks';
 import { selectUser } from '../features/auth/authSlice';
-import { fetchUsers, setUserActive } from '../features/users/usersSlice';
+import { createUser, fetchRoles, fetchUsers, setUserActive, setUserRole } from '../features/users/usersSlice';
 import { ADMIN_PAGE_SIZE } from '../common/constants';
 import { dateTime, errMsg } from '../common/utils/format';
-import { Badge, ErrorNote, Pager, Spinner } from '../common/components/ui.jsx';
+import PasswordField from '../common/components/PasswordField.jsx';
+import { Badge, ErrorNote, Modal, Pager, Spinner } from '../common/components/ui.jsx';
+
+const blank = { name: '', email: '', phone: '', password: '', role: 'customer' };
 
 export default function Users() {
   const dispatch = useAppDispatch();
   const me = useAppSelector(selectUser);
-  const { items, meta, loaded, error: loadError } = useAppSelector((s) => s.users);
+  const { items, meta, loaded, error: loadError, roles } = useAppSelector((s) => s.users);
   const [page, setPage] = useState(1);
   const [role, setRole] = useState('');
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
+  const [modal, setModal] = useState(null);
+  const [formError, setFormError] = useState('');
 
   const load = useCallback(() => dispatch(fetchUsers({ page, limit: ADMIN_PAGE_SIZE, role, search: q })), [dispatch, page, role, q]);
   useEffect(() => {
     load();
   }, [load]);
+  useEffect(() => {
+    dispatch(fetchRoles());
+  }, [dispatch]);
 
-  async function toggle(u) {
+  async function run(action) {
     setError('');
     try {
-      await dispatch(setUserActive({ id: u._id, isActive: !u.isActive })).unwrap();
+      await action;
       load();
     } catch (e) {
       setError(errMsg(e));
     }
   }
 
+  async function create(e) {
+    e.preventDefault();
+    setFormError('');
+    try {
+      await dispatch(createUser(modal)).unwrap();
+      setModal(null);
+      load();
+    } catch (err) {
+      setFormError(errMsg(err));
+    }
+  }
+
+  const set = (k) => (e) => setModal({ ...modal, [k]: e.target.value });
+
   return (
     <div>
       <div className="admin-head">
-        <div><h2>Users</h2><p className="muted">Activate or deactivate accounts. Deactivated users are locked out immediately.</p></div>
+        <div><h2>Users</h2><p className="muted">Create accounts, assign roles and switch access on or off.</p></div>
+        <button className="btn btn-primary" onClick={() => { setFormError(''); setModal({ ...blank }); }}>+ New user</button>
       </div>
       <div className="card">
         <div className="filters">
@@ -43,8 +66,7 @@ export default function Users() {
           </form>
           <select value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }}>
             <option value="">All roles</option>
-            <option value="customer">Customers</option>
-            <option value="admin">Admins</option>
+            {roles.map((r) => <option key={r.name} value={r.name}>{r.name}</option>)}
           </select>
         </div>
         <ErrorNote error={error || loadError} />
@@ -60,11 +82,19 @@ export default function Users() {
                       <div><strong>{u.name}</strong><div className="muted small">{u.email}</div></div>
                     </div>
                   </td>
-                  <td data-label="Role"><Badge tone={u.role === 'admin' ? 'violet' : 'gray'}>{u.role}</Badge></td>
+                  <td data-label="Role">
+                    {u._id === me._id ? (
+                      <Badge tone="violet">{u.role}</Badge>
+                    ) : (
+                      <select className="inline-select" value={u.role} onChange={(e) => run(dispatch(setUserRole({ id: u._id, role: e.target.value })).unwrap())}>
+                        {roles.map((r) => <option key={r.name} value={r.name}>{r.name}</option>)}
+                      </select>
+                    )}
+                  </td>
                   <td data-label="Status"><Badge tone={u.isActive ? 'green' : 'red'}>{u.isActive ? 'Active' : 'Deactivated'}</Badge></td>
                   <td data-label="Joined" className="muted">{dateTime(u.createdAt).split(',').slice(0, 2).join(',')}</td>
                   <td data-label="Action" className="right">
-                    <button className={`btn btn-sm ${u.isActive ? 'btn-ghost btn-danger' : 'btn-soft'}`} disabled={u._id === me._id} onClick={() => toggle(u)}>
+                    <button className={`btn btn-sm ${u.isActive ? 'btn-ghost btn-danger' : 'btn-soft'}`} disabled={u._id === me._id} onClick={() => run(dispatch(setUserActive({ id: u._id, isActive: !u.isActive })).unwrap())}>
                       {u.isActive ? 'Deactivate' : 'Activate'}
                     </button>
                   </td>
@@ -75,6 +105,32 @@ export default function Users() {
         )}
         <Pager meta={meta} onPage={setPage} />
       </div>
+
+      {modal && (
+        <Modal title="New user" onClose={() => setModal(null)}>
+          <form className="form" onSubmit={create}>
+            <div className="grid-2">
+              <label className="field"><span>Full name</span><input required minLength={2} autoFocus value={modal.name} onChange={set('name')} /></label>
+              <label className="field"><span>Phone</span><input value={modal.phone} onChange={set('phone')} /></label>
+            </div>
+            <label className="field"><span>Email</span><input type="email" required value={modal.email} onChange={set('email')} /></label>
+            <div className="grid-2">
+              <PasswordField required minLength={8} hint="At least 8 characters" value={modal.password} onChange={set('password')} />
+              <label className="field">
+                <span>Role</span>
+                <select value={modal.role} onChange={set('role')}>
+                  {roles.map((r) => <option key={r.name} value={r.name}>{r.name}</option>)}
+                </select>
+              </label>
+            </div>
+            <ErrorNote error={formError} />
+            <div className="modal-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => setModal(null)}>Cancel</button>
+              <button className="btn btn-primary">Create user</button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

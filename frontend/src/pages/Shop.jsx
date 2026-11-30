@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../app/hooks';
-import { addItem } from '../features/cart/cartSlice';
 import { fetchCategoryTree } from '../features/categories/categoriesSlice';
 import { fetchProducts } from '../features/products/productsSlice';
-import { SHOP_PAGE_SIZE, SORT_OPTIONS, LOW_STOCK_LIMIT } from '../common/constants';
-import { money } from '../common/utils/format';
+import { SHOP_PAGE_SIZE, SORT_OPTIONS } from '../common/constants';
 import CategoryTree from '../common/components/CategoryTree.jsx';
-import { Empty, Pager, ProductThumb, SkeletonGrid } from '../common/components/ui.jsx';
+import ProductCard from '../common/components/ProductCard.jsx';
+import ProductRow from '../common/components/ProductRow.jsx';
+import { Empty, Pager, SkeletonGrid } from '../common/components/ui.jsx';
 
 export default function Shop() {
   const dispatch = useAppDispatch();
@@ -56,18 +56,16 @@ export default function Shop() {
           <h1>Find something you will actually use</h1>
           <p>Browse the catalogue by category, compare prices and order in a couple of clicks.</p>
         </div>
-        <form className="searchbar" onSubmit={submitFilters}>
-          <input placeholder="Search products or SKU" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <button className="btn btn-primary">Search</button>
-        </form>
       </section>
 
-      <div className="perks">
-        <div><span className="perk-ico">🚚</span><div><strong>Free delivery</strong><small>On every order</small></div></div>
-        <div><span className="perk-ico">🔒</span><div><strong>Secure checkout</strong><small>Prices checked on the server</small></div></div>
-        <div><span className="perk-ico">↩</span><div><strong>Easy cancellation</strong><small>Cancel while pending</small></div></div>
-        <div><span className="perk-ico">✔</span><div><strong>Live stock</strong><small>No overselling</small></div></div>
-      </div>
+      {!hasFilters && (
+        <div className="rows">
+          <ProductRow rowKey="new" title="New arrivals" hint="Fresh in the catalogue" params={{ sort: 'newest', limit: 10 }} />
+          {tree.map((c) => (
+            <ProductRow key={c._id} rowKey={`cat-${c._id}`} title={c.name} params={{ category: c._id, limit: 10 }} viewAll={`/?category=${c._id}`} />
+          ))}
+        </div>
+      )}
 
       <div className="shop-grid">
         <button className="btn btn-ghost filter-toggle" onClick={() => setShowFilters(!showFilters)}>
@@ -115,33 +113,7 @@ export default function Shop() {
 
           {!loading && items.length > 0 && (
             <div className="product-grid">
-              {items.map((p) => {
-                const onSale = p.salePrice != null && p.salePrice < p.price;
-                return (
-                  <article key={p._id} className="card product-card">
-                    <Link to={`/products/${p._id}`} className="product-media">
-                      <ProductThumb name={p.name} category={p.category?.name} />
-                      {onSale && <span className="sale-tag">{Math.round((1 - p.salePrice / p.price) * 100)}% off</span>}
-                    </Link>
-                    <div className="product-body">
-                      <span className="product-cat">{p.category?.name}</span>
-                      <Link to={`/products/${p._id}`} className="product-name">{p.name}</Link>
-                      <div className="price-row">
-                        <strong>{money(p.effectivePrice)}</strong>
-                        {onSale && <s>{money(p.price)}</s>}
-                      </div>
-                      <div className="product-foot">
-                        <span className={p.stock > 0 ? (p.stock <= LOW_STOCK_LIMIT ? 'stock low' : 'stock') : 'stock out'}>
-                          {p.stock > 0 ? (p.stock <= LOW_STOCK_LIMIT ? `Only ${p.stock} left` : 'In stock') : 'Out of stock'}
-                        </span>
-                        <button className="btn btn-primary btn-sm" disabled={p.stock < 1} onClick={() => dispatch(addItem({ product: p }))}>
-                          Add to cart
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+              {items.map((p) => <ProductCard key={p._id} product={p} />)}
             </div>
           )}
           <Pager meta={meta} onPage={(p) => update({ page: String(p) })} />

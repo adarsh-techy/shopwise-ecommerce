@@ -14,6 +14,11 @@ export const fetchProducts = createAsyncThunk('products/fetchList', wrap(async (
   return { items: r.data, meta: r.meta };
 }));
 
+export const fetchRow = createAsyncThunk('products/fetchRow', wrap(async ({ key, params }) => {
+  const r = await api.get('/products', params);
+  return { key, items: r.data };
+}));
+
 export const fetchProduct = createAsyncThunk('products/fetchOne', wrap(async (id) => {
   const product = (await api.get(`/products/${id}`)).data;
   const rel = await api.get('/products', { category: product.category?._id, limit: 5 });
@@ -28,7 +33,7 @@ export const deleteProduct = createAsyncThunk('products/delete', wrap((id) => ap
 
 const slice = createSlice({
   name: 'products',
-  initialState: { items: [], meta: null, listStatus: 'idle', listError: '', current: null, related: [], currentError: '' },
+  initialState: { items: [], meta: null, listStatus: 'idle', listError: '', current: null, related: [], currentError: '', rows: {} },
   reducers: {},
   extraReducers: (b) => {
     b.addCase(fetchProducts.pending, (s) => {
@@ -43,6 +48,12 @@ const slice = createSlice({
     b.addCase(fetchProducts.rejected, (s, a) => {
       s.listStatus = 'error';
       s.listError = a.payload || a.error.message;
+    });
+    b.addCase(fetchRow.fulfilled, (s, a) => {
+      s.rows[a.payload.key] = { status: 'ready', items: a.payload.items };
+    });
+    b.addCase(fetchRow.rejected, (s, a) => {
+      s.rows[a.meta.arg.key] = { status: 'ready', items: [] };
     });
     b.addCase(fetchProduct.pending, (s) => {
       s.current = null;

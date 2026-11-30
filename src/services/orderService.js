@@ -23,7 +23,7 @@ async function restoreStock(items) {
   );
 }
 
-async function createOrder(userId, { items, shippingAddress }) {
+async function createOrder(userId, { items, shippingAddress, paymentMethod }) {
   const wanted = new Map();
   for (const { productId, quantity } of items) {
     wanted.set(productId, (wanted.get(productId) || 0) + quantity);
@@ -71,6 +71,7 @@ async function createOrder(userId, { items, shippingAddress }) {
       items: lines,
       totalAmount,
       shippingAddress,
+      paymentMethod,
       statusHistory: [{ status: 'pending' }],
     });
   } catch (err) {

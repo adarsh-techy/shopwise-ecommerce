@@ -27,7 +27,8 @@
     "joi": "^18.3.2",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.24.11",
-    "morgan": "^1.12.1"
+    "morgan": "^1.12.1",
+    "multer": "^2.5.0"
   },
   "devDependencies": {
     "jest": "^30.5.2",

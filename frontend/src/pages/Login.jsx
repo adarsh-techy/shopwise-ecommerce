@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '../app/hooks';
+import { addItem } from '../features/cart/cartSlice';
 import { login } from '../features/auth/authSlice';
+import { isStaff } from '../common/utils/access';
 import { errMsg } from '../common/utils/format';
 import { ErrorNote } from '../common/components/ui.jsx';
+import PasswordField from '../common/components/PasswordField.jsx';
 import AuthShell from './AuthShell.jsx';
 
 export default function Login() {
@@ -20,7 +23,9 @@ export default function Login() {
     setError('');
     try {
       const user = await dispatch(login(form)).unwrap();
-      navigate(location.state?.from || (user.role === 'admin' ? '/admin' : '/'), { replace: true });
+      const pending = location.state?.pendingAdd;
+      if (pending && user.role === 'customer') dispatch(addItem(pending));
+      navigate(location.state?.from || (isStaff(user) ? '/admin' : '/'), { replace: true });
     } catch (err) {
       setError(errMsg(err));
     } finally {
@@ -32,11 +37,12 @@ export default function Login() {
     <AuthShell title="Welcome back" subtitle="Log in to see your orders and check out faster.">
       <form onSubmit={submit} className="form">
         <label className="field"><span>Email</span><input type="email" required autoFocus value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
-        <label className="field"><span>Password</span><input type="password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
+        <PasswordField required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        <div className="field-aside"><Link to="/forgot-password">Forgot password?</Link></div>
         <ErrorNote error={error} />
         <button className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? 'Logging in...' : 'Log in'}</button>
       </form>
-      <p className="auth-alt">New here? <Link to="/register">Create an account</Link></p>
+      <p className="auth-alt">New here? <Link to="/register" state={location.state}>Create an account</Link></p>
     </AuthShell>
   );
 }

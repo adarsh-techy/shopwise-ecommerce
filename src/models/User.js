@@ -7,8 +7,11 @@ const userSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true, select: false },
-    role: { type: String, enum: ['admin', 'customer'], default: 'customer' },
+    role: { type: String, lowercase: true, trim: true, default: 'customer' },
     phone: { type: String, trim: true },
+    address: { type: String, trim: true, default: '' },
+    resetTokenHash: { type: String, select: false },
+    resetTokenExpires: { type: Date, select: false },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
@@ -29,6 +32,8 @@ userSchema.methods.comparePassword = function (plain) {
 userSchema.set('toJSON', {
   transform: (_doc, ret) => {
     delete ret.password;
+    delete ret.resetTokenHash;
+    delete ret.resetTokenExpires;
     delete ret.__v;
     return ret;
   },
