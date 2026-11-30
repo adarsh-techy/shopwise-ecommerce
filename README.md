@@ -35,6 +35,29 @@ Tests use `mongodb-memory-server`, so no database needs to be running. The first
 MongoDB binary (cached afterwards). To use an existing database instead, set `TEST_MONGO_URI`
 (it gets dropped at the end, so don't point it at real data).
 
+## Frontend
+
+A React + Vite storefront and admin panel for this API lives in `frontend/`.
+
+```bash
+cd frontend
+npm install
+npm run dev      # http://localhost:5173, proxies /api to localhost:3000
+```
+
+Run the API first (and `npm run seed` in the root for demo data). Seeded logins:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | admin@example.com | Admin@12345 |
+| Customer | customer@example.com | Customer@123 |
+
+Customer side: browse with the category tree, search, price filter, sorting, product page, cart,
+checkout, order tracking and cancel, profile. Admin side (`/admin`): dashboard, orders (move through
+statuses), products (create/edit/delete), nested categories, users (activate/deactivate).
+If the API runs somewhere else, start it with `API_URL=http://host:port npm run dev`.
+Screenshots are in `docs/screenshots/`.
+
 ## Docs
 
 - Postman collection: `docs/ecommerce.postman_collection.json`. Run "Login (admin)" or
@@ -118,6 +141,7 @@ src/
   services/      business logic (categories, products, orders, auth)
   routes/
 scripts/seed.js
+frontend/        React + Vite app
 tests/           integration tests (supertest)
 docs/            Postman collection
 ```
