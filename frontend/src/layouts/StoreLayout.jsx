@@ -1,11 +1,19 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useAuth } from '../auth.jsx';
-import { useCart } from '../cart.jsx';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAppDispatch, useAppSelector } from '../app/hooks';
+import { logout } from '../features/auth/authSlice';
+import { selectCartCount } from '../features/cart/cartSlice';
+import { selectUser } from '../features/auth/authSlice';
 
 export default function StoreLayout() {
-  const { user, logout } = useAuth();
-  const { count } = useCart();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectUser);
+  const count = useAppSelector(selectCartCount);
   const navigate = useNavigate();
+  const location = useLocation();
+  const [menu, setMenu] = useState(false);
+
+  useEffect(() => setMenu(false), [location.pathname]);
 
   return (
     <div className="store">
@@ -15,7 +23,8 @@ export default function StoreLayout() {
             <span className="brand-mark">S</span>
             Shopwise
           </Link>
-          <nav className="nav">
+          <button className="icon-btn nav-toggle" onClick={() => setMenu(!menu)} aria-label="Menu">{menu ? '✕' : '☰'}</button>
+          <nav className={`nav ${menu ? 'open' : ''}`}>
             <NavLink to="/" end>Shop</NavLink>
             {user && <NavLink to="/orders">My orders</NavLink>}
             {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
@@ -37,7 +46,7 @@ export default function StoreLayout() {
                 <button
                   className="btn btn-ghost"
                   onClick={() => {
-                    logout();
+                    dispatch(logout());
                     navigate('/');
                   }}
                 >
@@ -57,7 +66,25 @@ export default function StoreLayout() {
         <Outlet />
       </main>
       <footer className="footer">
-        <div className="container">Shopwise demo storefront for the machine test API</div>
+        <div className="container footer-grid">
+          <div>
+            <div className="brand"><span className="brand-mark">S</span>Shopwise</div>
+            <p>A small demo storefront built on the e-commerce REST API.</p>
+          </div>
+          <div>
+            <h5>Shop</h5>
+            <Link to="/">All products</Link>
+            <Link to="/cart">Cart</Link>
+            <Link to="/orders">My orders</Link>
+          </div>
+          <div>
+            <h5>Account</h5>
+            <Link to="/profile">Profile</Link>
+            <Link to="/login">Log in</Link>
+            <Link to="/register">Sign up</Link>
+          </div>
+        </div>
+        <div className="container footer-base">Demo project, no real payments or deliveries.</div>
       </footer>
     </div>
   );

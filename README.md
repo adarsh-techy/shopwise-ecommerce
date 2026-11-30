@@ -37,7 +37,7 @@ MongoDB binary (cached afterwards). To use an existing database instead, set `TE
 
 ## Frontend
 
-A React + Vite storefront and admin panel for this API lives in `frontend/`.
+A React + Vite + Redux Toolkit storefront and admin panel for this API lives in `frontend/`.
 
 ```bash
 cd frontend
@@ -119,8 +119,8 @@ copied into the order line, so later price edits don't change old orders. Anythi
 request body is ignored.
 
 **Order status flow.**
-`pending -> confirmed -> processing -> shipped -> delivered`, and `cancelled` is allowed from pending,
-confirmed or processing. Other jumps return 400.
+`pending -> confirmed -> processing -> shipped -> delivered`, and `cancelled` is allowed from any status
+before delivered (stock goes back). Customers can only cancel their own pending orders. Other jumps return 400.
 
 **Auth.** Passwords are hashed with bcrypt. The token only carries the user id and role, but the user is
 loaded on every request, so deactivating someone blocks them straight away even if their token hasn't

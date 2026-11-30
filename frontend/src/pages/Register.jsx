@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../auth.jsx';
-import { ErrorNote } from '../components/ui.jsx';
+import { useAppDispatch } from '../app/hooks';
+import { register } from '../features/auth/authSlice';
+import { errMsg } from '../common/utils/format';
+import { ErrorNote } from '../common/components/ui.jsx';
 import AuthShell from './AuthShell.jsx';
 
 export default function Register() {
-  const { register } = useAuth();
+  const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
@@ -16,10 +18,10 @@ export default function Register() {
     setBusy(true);
     setError('');
     try {
-      await register(form);
+      await dispatch(register(form)).unwrap();
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err.message);
+      setError(errMsg(err));
     } finally {
       setBusy(false);
     }

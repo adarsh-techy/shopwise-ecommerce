@@ -43,6 +43,20 @@ describe('categories', () => {
     expect(android.children.map((c) => c.name).sort()).toEqual(['OnePlus', 'Samsung']);
   });
 
+  test('tree includes product counts', async () => {
+    const e = await make('Electronics');
+    const m = await make('Mobiles', e._id);
+    await request(app)
+      .post('/api/products')
+      .set(bearer(admin.token))
+      .send({ name: 'Phone', sku: 'ph-1', price: 10, stock: 1, category: m._id });
+    const res = await request(app).get('/api/categories/tree');
+    const root = res.body.data[0];
+    expect(root.productCount).toBe(0);
+    expect(root.totalProducts).toBe(1);
+    expect(root.children[0].productCount).toBe(1);
+  });
+
   test('unknown parent gives 404', async () => {
     const res = await request(app)
       .post('/api/categories')

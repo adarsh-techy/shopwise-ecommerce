@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, money } from '../api';
-import { flattenTree } from '../components/CategoryTree.jsx';
-import { Badge, ErrorNote, Modal, Pager, ProductThumb, Spinner } from '../components/ui.jsx';
+import { useAppDispatch, useAppSelector } from '../app/hooks';
+import { fetchCategoryTree } from '../features/categories/categoriesSlice';
+import { deleteProduct, fetchProducts, saveProduct } from '../features/products/productsSlice';
+import { ADMIN_PAGE_SIZE, LOW_STOCK_LIMIT } from '../common/constants';
+import { errMsg, money } from '../common/utils/format';
+import { flattenTree } from '../common/components/CategoryTree.jsx';
+import { Badge, ErrorNote, Modal, Pager, ProductThumb, Spinner } from '../common/components/ui.jsx';
 
 const blank = { name: '', sku: '', description: '', price: '', salePrice: '', stock: 0, category: '', status: 'active' };
 
 export default function Products() {
-  const [data, setData] = useState(null);
-  const [tree, setTree] = useState([]);
+  const dispatch = useAppDispatch();
+  const { items, meta, listStatus, listError } = useAppSelector((s) => s.products);
+  const tree = useAppSelector((s) => s.categories.tree) || [];
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
@@ -16,12 +21,17 @@ export default function Products() {
   const [modal, setModal] = useState(null);
   const [formError, setFormError] = useState('');
 
-  useEffect(() => { api.get('/categories/tree').then((r) => setTree(r.data)); }, []);
+  useEffect(() => {
+    dispatch(fetchCategoryTree());
+  }, [dispatch]);
 
-  const load = useCallback(() => {
-    api.get('/products', { page, limit: 10, search: q, status, sort: 'newest' }).then(setData).catch((e) => setError(e.message));
-  }, [page, q, status]);
-  useEffect(load, [load]);
+  const load = useCallback(
+    () => dispatch(fetchProducts({ page, limit: ADMIN_PAGE_SIZE, search: q, status, sort: 'newest' })),
+    [dispatch, page, q, status]
+  );
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const cats = flattenTree(tree);
 
@@ -43,22 +53,21 @@ export default function Products() {
       status: modal.status,
     };
     try {
-      if (modal.id) await api.put(`/products/${modal.id}`, body);
-      else await api.post('/products', body);
+      await dispatch(saveProduct({ id: modal.id, body })).unwrap();
       setModal(null);
       load();
     } catch (e) {
-      setFormError(e.message);
+      setFormError(errMsg(e));
     }
   }
 
   async function remove(p) {
     if (!window.confirm(`Delete "${p.name}"?`)) return;
     try {
-      await api.del(`/products/${p._id}`);
+      await dispatch(deleteProduct(p._id)).unwrap();
       load();
     } catch (e) {
-      setError(e.message);
+      setError(errMsg(e));
     }
   }
 
@@ -81,22 +90,22 @@ export default function Products() {
             <option value="inactive">Inactive</option>
           </select>
         </div>
-        <ErrorNote error={error} />
-        {!data ? <Spinner /> : (
+        <ErrorNote error={error || listError} />
+        {listStatus !== 'ready' ? <Spinner /> : (
           <table className="table">
             <thead><tr><th>Product</th><th>Category</th><th className="right">Price</th><th className="right">Stock</th><th>Status</th><th className="right">Actions</th></tr></thead>
             <tbody>
-              {data.data.map((p) => (
+              {items.map((p) => (
                 <tr key={p._id}>
-                  <td><div className="user-cell"><ProductThumb name={p.name} size="xs" /><div><strong>{p.name}</strong><div className="muted small">{p.sku}</div></div></div></td>
-                  <td>{p.category?.name}</td>
-                  <td className="right">
+                  <td data-label="Product"><div className="user-cell"><ProductThumb name={p.name} size="xs" /><div><strong>{p.name}</strong><div className="muted small">{p.sku}</div></div></div></td>
+                  <td data-label="Category">{p.category?.name}</td>
+                  <td data-label="Price" className="right">
                     {money(p.effectivePrice)}
                     {p.salePrice != null && <div className="muted small"><s>{money(p.price)}</s></div>}
                   </td>
-                  <td className="right"><span className={p.stock === 0 ? 'stock out' : p.stock <= 5 ? 'stock low' : ''}>{p.stock}</span></td>
-                  <td><Badge tone={p.status === 'active' ? 'green' : 'gray'}>{p.status}</Badge></td>
-                  <td className="right">
+                  <td data-label="Stock" className="right"><span className={p.stock === 0 ? 'stock out' : p.stock <= LOW_STOCK_LIMIT ? 'stock low' : ''}>{p.stock}</span></td>
+                  <td data-label="Status"><Badge tone={p.status === 'active' ? 'green' : 'gray'}>{p.status}</Badge></td>
+                  <td data-label="Actions" className="right">
                     <button className="btn btn-ghost btn-sm" onClick={() => openEdit(p)}>Edit</button>
                     <button className="btn btn-ghost btn-danger btn-sm" onClick={() => remove(p)}>Delete</button>
                   </td>
@@ -105,7 +114,7 @@ export default function Products() {
             </tbody>
           </table>
         )}
-        <Pager meta={data?.meta} onPage={setPage} />
+        <Pager meta={meta} onPage={setPage} />
       </div>
 
       {modal && (

@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { useAuth } from './auth.jsx';
-import StoreLayout from './components/StoreLayout.jsx';
-import AdminLayout from './admin/AdminLayout.jsx';
+import { useAppDispatch, useAppSelector } from './app/hooks';
+import { bootstrapAuth, selectAuthLoading, selectUser } from './features/auth/authSlice';
+import StoreLayout from './layouts/StoreLayout.jsx';
+import AdminLayout from './layouts/AdminLayout.jsx';
 import Shop from './pages/Shop.jsx';
 import ProductDetail from './pages/ProductDetail.jsx';
 import Cart from './pages/Cart.jsx';
@@ -16,7 +18,8 @@ import AdminProducts from './admin/Products.jsx';
 import AdminOrders from './admin/Orders.jsx';
 
 function RequireAuth({ role, children }) {
-  const { user, loading } = useAuth();
+  const user = useAppSelector(selectUser);
+  const loading = useAppSelector(selectAuthLoading);
   const location = useLocation();
   if (loading) return <div className="page-loading">Loading...</div>;
   if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
@@ -25,6 +28,13 @@ function RequireAuth({ role, children }) {
 }
 
 export default function App() {
+  const dispatch = useAppDispatch();
+
+  // restore the session from the saved token
+  useEffect(() => {
+    dispatch(bootstrapAuth());
+  }, [dispatch]);
+
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
@@ -38,14 +48,7 @@ export default function App() {
         <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
       </Route>
 
-      <Route
-        path="/admin"
-        element={
-          <RequireAuth role="admin">
-            <AdminLayout />
-          </RequireAuth>
-        }
-      >
+      <Route path="/admin" element={<RequireAuth role="admin"><AdminLayout /></RequireAuth>}>
         <Route index element={<Dashboard />} />
         <Route path="users" element={<AdminUsers />} />
         <Route path="categories" element={<AdminCategories />} />

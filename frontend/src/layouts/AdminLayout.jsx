@@ -1,5 +1,7 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useAuth } from '../auth.jsx';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAppDispatch, useAppSelector } from '../app/hooks';
+import { logout, selectUser } from '../features/auth/authSlice';
 
 const links = [
   ['/admin', 'Dashboard', '▦', true],
@@ -10,12 +12,24 @@ const links = [
 ];
 
 export default function AdminLayout() {
-  const { user, logout } = useAuth();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectUser);
   const navigate = useNavigate();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+
+  // close the drawer after navigating
+  useEffect(() => setOpen(false), [location.pathname]);
 
   return (
     <div className="admin">
-      <aside className="admin-side">
+      <header className="admin-topbar">
+        <button className="icon-btn menu-btn" onClick={() => setOpen(true)} aria-label="Open menu">☰</button>
+        <div className="brand"><span className="brand-mark">S</span>Shopwise</div>
+        <div className="avatar sm">{user.name[0].toUpperCase()}</div>
+      </header>
+      {open && <div className="scrim" onClick={() => setOpen(false)} />}
+      <aside className={`admin-side ${open ? 'open' : ''}`}>
         <div className="brand light"><span className="brand-mark">S</span>Shopwise</div>
         <span className="side-label">Manage</span>
         <nav>
@@ -38,7 +52,7 @@ export default function AdminLayout() {
           <button
             className="side-logout"
             onClick={() => {
-              logout();
+              dispatch(logout());
               navigate('/login');
             }}
           >

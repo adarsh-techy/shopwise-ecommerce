@@ -1,5 +1,38 @@
 import { useEffect } from 'react';
 
+
+const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' };
+const icons = {
+  phone: (
+    <g {...S}><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></g>
+  ),
+  laptop: (
+    <g {...S}><rect x="4.5" y="5" width="15" height="10" rx="1.5" /><path d="M2.5 19h19l-1.6-4H4.1z" /></g>
+  ),
+  desktop: (
+    <g {...S}><rect x="3" y="4" width="18" height="12" rx="1.8" /><path d="M9 20h6M12 16v4" /></g>
+  ),
+  home: (
+    <g {...S}><path d="M5 9h14l-1 11H6z" /><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" /></g>
+  ),
+  book: (
+    <g {...S}><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z" /><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3" /></g>
+  ),
+  box: (
+    <g {...S}><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z" /><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" /></g>
+  ),
+};
+
+function pickIcon(text) {
+  const t = text.toLowerCase();
+  if (/(phone|galaxy|iphone|oneplus|mobile|nord|pixel)/.test(t)) return 'phone';
+  if (/(laptop|macbook|thinkbook|notebook)/.test(t)) return 'laptop';
+  if (/(desktop|computer|\bpc\b)/.test(t)) return 'desktop';
+  if (/(book|code|design|novel)/.test(t)) return 'book';
+  if (/(kitchen|appliance|fryer|mixer|grinder|home)/.test(t)) return 'home';
+  return 'box';
+}
+
 const palette = [
   ['#6366f1', '#8b5cf6'],
   ['#0ea5e9', '#6366f1'],
@@ -9,20 +42,32 @@ const palette = [
   ['#14b8a6', '#22c55e'],
 ];
 
-// no product images in the API, so we draw a gradient tile from the name
-export function ProductThumb({ name, size = 'md' }) {
+// the API has no product images, so each product gets a gradient tile with a category icon
+export function ProductThumb({ name, category = '', size = 'md' }) {
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const [a, b] = palette[h % palette.length];
-  const initials = name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase();
   return (
     <div className={`thumb thumb-${size}`} style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}>
-      <span>{initials}</span>
+      <span className="thumb-glow" />
+      <svg viewBox="0 0 24 24" className="thumb-icon" aria-hidden="true">{icons[pickIcon(`${category} ${name}`)]}</svg>
+    </div>
+  );
+}
+
+export function SkeletonGrid({ count = 6 }) {
+  return (
+    <div className="product-grid">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="card product-card skeleton-card">
+          <div className="sk sk-media" />
+          <div className="product-body">
+            <div className="sk sk-line short" />
+            <div className="sk sk-line" />
+            <div className="sk sk-line mid" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

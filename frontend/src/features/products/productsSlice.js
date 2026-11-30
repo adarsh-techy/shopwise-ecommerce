@@ -1,0 +1,62 @@
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { api } from '../../common/api/client';
+
+const wrap = (fn) => async (arg, thunk) => {
+  try {
+    return await fn(arg);
+  } catch (e) {
+    return thunk.rejectWithValue(e.message);
+  }
+};
+
+export const fetchProducts = createAsyncThunk('products/fetchList', wrap(async (params) => {
+  const r = await api.get('/products', params);
+  return { items: r.data, meta: r.meta };
+}));
+
+export const fetchProduct = createAsyncThunk('products/fetchOne', wrap(async (id) => {
+  const product = (await api.get(`/products/${id}`)).data;
+  const rel = await api.get('/products', { category: product.category?._id, limit: 5 });
+  return { product, related: rel.data.filter((p) => p._id !== id).slice(0, 4) };
+}));
+
+export const saveProduct = createAsyncThunk('products/save', wrap(async ({ id, body }) => (
+  id ? api.put(`/products/${id}`, body) : api.post('/products', body)
+)));
+
+export const deleteProduct = createAsyncThunk('products/delete', wrap((id) => api.del(`/products/${id}`)));
+
+const slice = createSlice({
+  name: 'products',
+  initialState: { items: [], meta: null, listStatus: 'idle', listError: '', current: null, related: [], currentError: '' },
+  reducers: {},
+  extraReducers: (b) => {
+    b.addCase(fetchProducts.pending, (s) => {
+      s.listStatus = 'loading';
+      s.listError = '';
+    });
+    b.addCase(fetchProducts.fulfilled, (s, a) => {
+      s.listStatus = 'ready';
+      s.items = a.payload.items;
+      s.meta = a.payload.meta;
+    });
+    b.addCase(fetchProducts.rejected, (s, a) => {
+      s.listStatus = 'error';
+      s.listError = a.payload || a.error.message;
+    });
+    b.addCase(fetchProduct.pending, (s) => {
+      s.current = null;
+      s.related = [];
+      s.currentError = '';
+    });
+    b.addCase(fetchProduct.fulfilled, (s, a) => {
+      s.current = a.payload.product;
+      s.related = a.payload.related;
+    });
+    b.addCase(fetchProduct.rejected, (s, a) => {
+      s.currentError = a.payload || a.error.message;
+    });
+  },
+});
+
+export default slice.reducer;

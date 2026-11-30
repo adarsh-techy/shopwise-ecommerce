@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../auth.jsx';
-import { ErrorNote } from '../components/ui.jsx';
+import { useAppDispatch } from '../app/hooks';
+import { login } from '../features/auth/authSlice';
+import { errMsg } from '../common/utils/format';
+import { ErrorNote } from '../common/components/ui.jsx';
 import AuthShell from './AuthShell.jsx';
 
 export default function Login() {
-  const { login } = useAuth();
+  const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -17,10 +19,10 @@ export default function Login() {
     setBusy(true);
     setError('');
     try {
-      const user = await login(form.email, form.password);
+      const user = await dispatch(login(form)).unwrap();
       navigate(location.state?.from || (user.role === 'admin' ? '/admin' : '/'), { replace: true });
     } catch (err) {
-      setError(err.message);
+      setError(errMsg(err));
     } finally {
       setBusy(false);
     }

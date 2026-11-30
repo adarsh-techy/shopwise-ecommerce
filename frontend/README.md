@@ -1,6 +1,6 @@
 # Shopwise frontend
 
-React 18 + Vite + React Router, plain CSS. No UI library, no state library.
+React 18, Vite, React Router, Redux Toolkit, plain CSS. No UI library.
 
 ```bash
 npm install
@@ -13,11 +13,15 @@ the same host as the API (or add the API base URL in `src/api.js`).
 
 ```
 src/
-  api.js          fetch wrapper, token storage, formatters
-  auth.jsx        login state
-  cart.jsx        cart state (localStorage)
-  pages/          storefront pages
-  admin/          admin panel pages
-  components/     layout, category tree, shared UI bits
-  styles.css
+  app/            store and typed hooks
+  features/       one folder per slice: auth, cart, products, categories, orders, users, dashboard
+  common/
+    api/          fetch client and token storage
+    components/   shared UI (badges, modal, pager, category tree, product tile)
+    constants.js  order statuses, sort options, page sizes
+    utils/        formatters
+    styles/       main.css
+  layouts/        storefront and admin shells
+  pages/          customer pages
+  admin/          admin pages
 ```

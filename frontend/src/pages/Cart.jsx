@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, money } from '../api';
-import { useAuth } from '../auth.jsx';
-import { useCart } from '../cart.jsx';
-import { Empty, ErrorNote, ProductThumb } from '../components/ui.jsx';
+import { useAppDispatch, useAppSelector } from '../app/hooks';
+import { selectUser } from '../features/auth/authSlice';
+import { clearCart, removeItem, selectCartItems, selectCartSubtotal, setQty } from '../features/cart/cartSlice';
+import { placeOrder } from '../features/orders/ordersSlice';
+import { errMsg, money } from '../common/utils/format';
+import { Empty, ErrorNote, ProductThumb } from '../common/components/ui.jsx';
 
 export default function Cart() {
-  const { items, setQty, remove, clear, subtotal } = useCart();
-  const { user } = useAuth();
+  const dispatch = useAppDispatch();
+  const items = useAppSelector(selectCartItems);
+  const subtotal = useAppSelector(selectCartSubtotal);
+  const user = useAppSelector(selectUser);
   const navigate = useNavigate();
   const [address, setAddress] = useState('');
   const [error, setError] = useState('');
@@ -21,20 +25,22 @@ export default function Cart() {
     );
   }
 
-  async function placeOrder() {
+  async function submitOrder() {
     if (!user) return navigate('/login', { state: { from: '/cart' } });
     if (user.role === 'admin') return setError('Admins cannot place orders. Use a customer account.');
     setBusy(true);
     setError('');
     try {
-      await api.post('/orders', {
-        items: items.map((i) => ({ productId: i._id, quantity: i.qty })),
-        ...(address.trim() && { shippingAddress: address.trim() }),
-      });
-      clear();
+      await dispatch(
+        placeOrder({
+          items: items.map((i) => ({ productId: i._id, quantity: i.qty })),
+          ...(address.trim() && { shippingAddress: address.trim() }),
+        })
+      ).unwrap();
+      dispatch(clearCart());
       navigate('/orders', { state: { placed: true } });
     } catch (e) {
-      setError(e.message);
+      setError(errMsg(e));
     } finally {
       setBusy(false);
     }
@@ -42,23 +48,28 @@ export default function Cart() {
 
   return (
     <div>
-      <h2 className="page-title">Shopping cart</h2>
+      <ol className="steps">
+        <li className="done">Cart</li>
+        <li className={user ? 'done' : ''}>Details</li>
+        <li>Confirmation</li>
+      </ol>
+      <h2 className="page-title">Shopping cart <span className="muted count">({items.length} item{items.length === 1 ? '' : 's'})</span></h2>
       <div className="cart-grid">
         <div className="card cart-list">
           {items.map((i) => (
             <div key={i._id} className="cart-item">
-              <ProductThumb name={i.name} size="sm" />
+              <ProductThumb name={i.name} category={i.category} size="sm" />
               <div className="cart-info">
                 <Link to={`/products/${i._id}`}>{i.name}</Link>
                 <span className="muted">{i.sku}</span>
               </div>
               <div className="qty">
-                <button onClick={() => setQty(i._id, i.qty - 1)}>−</button>
+                <button onClick={() => dispatch(setQty({ id: i._id, qty: i.qty - 1 }))}>−</button>
                 <span>{i.qty}</span>
-                <button onClick={() => setQty(i._id, i.qty + 1)}>+</button>
+                <button onClick={() => dispatch(setQty({ id: i._id, qty: i.qty + 1 }))}>+</button>
               </div>
               <strong className="line-total">{money(i.price * i.qty)}</strong>
-              <button className="icon-btn" onClick={() => remove(i._id)} aria-label="Remove">✕</button>
+              <button className="icon-btn" onClick={() => dispatch(removeItem(i._id))} aria-label="Remove">✕</button>
             </div>
           ))}
         </div>
@@ -73,7 +84,7 @@ export default function Cart() {
             <textarea rows="3" placeholder="House, street, city, PIN" value={address} onChange={(e) => setAddress(e.target.value)} />
           </label>
           <ErrorNote error={error} />
-          <button className="btn btn-primary btn-lg btn-block" disabled={busy} onClick={placeOrder}>
+          <button className="btn btn-primary btn-lg btn-block" disabled={busy} onClick={submitOrder}>
             {busy ? 'Placing order...' : user ? 'Place order' : 'Log in to order'}
           </button>
           <p className="muted small">Final prices are confirmed by the server when the order is placed.</p>

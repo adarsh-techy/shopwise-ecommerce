@@ -1,29 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, dateTime } from '../api';
-import { useAuth } from '../auth.jsx';
-import { Badge, ErrorNote, Pager, Spinner } from '../components/ui.jsx';
+import { useAppDispatch, useAppSelector } from '../app/hooks';
+import { selectUser } from '../features/auth/authSlice';
+import { fetchUsers, setUserActive } from '../features/users/usersSlice';
+import { ADMIN_PAGE_SIZE } from '../common/constants';
+import { dateTime, errMsg } from '../common/utils/format';
+import { Badge, ErrorNote, Pager, Spinner } from '../common/components/ui.jsx';
 
 export default function Users() {
-  const { user: me } = useAuth();
-  const [data, setData] = useState(null);
+  const dispatch = useAppDispatch();
+  const me = useAppSelector(selectUser);
+  const { items, meta, loaded, error: loadError } = useAppSelector((s) => s.users);
   const [page, setPage] = useState(1);
   const [role, setRole] = useState('');
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
 
-  const load = useCallback(() => {
-    api.get('/users', { page, limit: 10, role, search: q }).then(setData).catch((e) => setError(e.message));
-  }, [page, role, q]);
-  useEffect(load, [load]);
+  const load = useCallback(() => dispatch(fetchUsers({ page, limit: ADMIN_PAGE_SIZE, role, search: q })), [dispatch, page, role, q]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   async function toggle(u) {
     setError('');
     try {
-      await api.patch(`/users/${u._id}/status`, { isActive: !u.isActive });
+      await dispatch(setUserActive({ id: u._id, isActive: !u.isActive })).unwrap();
       load();
     } catch (e) {
-      setError(e.message);
+      setError(errMsg(e));
     }
   }
 
@@ -43,23 +47,23 @@ export default function Users() {
             <option value="admin">Admins</option>
           </select>
         </div>
-        <ErrorNote error={error} />
-        {!data ? <Spinner /> : (
+        <ErrorNote error={error || loadError} />
+        {!loaded ? <Spinner /> : (
           <table className="table">
             <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Joined</th><th className="right">Action</th></tr></thead>
             <tbody>
-              {data.data.map((u) => (
+              {items.map((u) => (
                 <tr key={u._id}>
-                  <td>
+                  <td data-label="User">
                     <div className="user-cell">
                       <div className="avatar sm">{u.name[0].toUpperCase()}</div>
                       <div><strong>{u.name}</strong><div className="muted small">{u.email}</div></div>
                     </div>
                   </td>
-                  <td><Badge tone={u.role === 'admin' ? 'violet' : 'gray'}>{u.role}</Badge></td>
-                  <td><Badge tone={u.isActive ? 'green' : 'red'}>{u.isActive ? 'Active' : 'Deactivated'}</Badge></td>
-                  <td className="muted">{dateTime(u.createdAt).split(',').slice(0, 2).join(',')}</td>
-                  <td className="right">
+                  <td data-label="Role"><Badge tone={u.role === 'admin' ? 'violet' : 'gray'}>{u.role}</Badge></td>
+                  <td data-label="Status"><Badge tone={u.isActive ? 'green' : 'red'}>{u.isActive ? 'Active' : 'Deactivated'}</Badge></td>
+                  <td data-label="Joined" className="muted">{dateTime(u.createdAt).split(',').slice(0, 2).join(',')}</td>
+                  <td data-label="Action" className="right">
                     <button className={`btn btn-sm ${u.isActive ? 'btn-ghost btn-danger' : 'btn-soft'}`} disabled={u._id === me._id} onClick={() => toggle(u)}>
                       {u.isActive ? 'Deactivate' : 'Activate'}
                     </button>
@@ -69,7 +73,7 @@ export default function Users() {
             </tbody>
           </table>
         )}
-        <Pager meta={data?.meta} onPage={setPage} />
+        <Pager meta={meta} onPage={setPage} />
       </div>
     </div>
   );

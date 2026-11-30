@@ -1,31 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { api, dateTime, money } from '../api';
-import { StatusBadge } from '../components/ui.jsx';
+import { useAppDispatch, useAppSelector } from '../app/hooks';
+import { fetchDashboard } from '../features/dashboard/dashboardSlice';
+import { dateTime, money, shortId } from '../common/utils/format';
+import { StatusBadge } from '../common/components/ui.jsx';
 
 export default function Dashboard() {
-  const [stats, setStats] = useState(null);
-  const [recent, setRecent] = useState([]);
+  const dispatch = useAppDispatch();
+  const { stats, recent } = useAppSelector((s) => s.dashboard);
 
   useEffect(() => {
-    Promise.all([
-      api.get('/users', { limit: 1 }),
-      api.get('/products', { limit: 1 }),
-      api.get('/orders', { limit: 1 }),
-      api.get('/orders', { limit: 1, status: 'pending' }),
-      api.get('/orders', { limit: 6 }),
-      api.get('/products', { limit: 100, sort: 'name_asc' }),
-    ]).then(([u, p, o, pend, rec, all]) => {
-      setStats({
-        users: u.meta.total,
-        products: p.meta.total,
-        orders: o.meta.total,
-        pending: pend.meta.total,
-        low: all.data.filter((x) => x.stock <= 5),
-      });
-      setRecent(rec.data);
-    });
-  }, []);
+    dispatch(fetchDashboard());
+  }, [dispatch]);
 
   const cards = stats && [
     ['Orders', stats.orders, 'All time', 'blue'],
@@ -60,10 +46,10 @@ export default function Dashboard() {
             <tbody>
               {recent.map((o) => (
                 <tr key={o._id}>
-                  <td><strong>#{o._id.slice(-8).toUpperCase()}</strong><div className="muted small">{dateTime(o.createdAt)}</div></td>
-                  <td>{o.user?.name}</td>
-                  <td><StatusBadge status={o.status} /></td>
-                  <td className="right">{money(o.totalAmount)}</td>
+                  <td data-label="Order"><strong>{shortId(o._id)}</strong><div className="muted small">{dateTime(o.createdAt)}</div></td>
+                  <td data-label="Customer">{o.user?.name}</td>
+                  <td data-label="Status"><StatusBadge status={o.status} /></td>
+                  <td data-label="Total" className="right">{money(o.totalAmount)}</td>
                 </tr>
               ))}
               {recent.length === 0 && <tr><td colSpan="4" className="muted center">No orders yet</td></tr>}

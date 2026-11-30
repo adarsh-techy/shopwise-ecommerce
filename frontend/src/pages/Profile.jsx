@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { api, dateTime } from '../api';
-import { useAuth } from '../auth.jsx';
-import { ErrorNote } from '../components/ui.jsx';
+import { useAppDispatch, useAppSelector } from '../app/hooks';
+import { selectUser, updateProfile } from '../features/auth/authSlice';
+import { dateTime, errMsg } from '../common/utils/format';
+import { ErrorNote } from '../common/components/ui.jsx';
 
 export default function Profile() {
-  const { user, setUser } = useAuth();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectUser);
   const [form, setForm] = useState({ name: user.name, phone: user.phone || '', password: '' });
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
@@ -16,12 +18,11 @@ export default function Profile() {
     const body = { name: form.name, phone: form.phone };
     if (form.password) body.password = form.password;
     try {
-      const r = await api.patch('/users/me', body);
-      setUser(r.data);
+      await dispatch(updateProfile(body)).unwrap();
       setForm({ ...form, password: '' });
       setMsg('Profile updated');
     } catch (err) {
-      setError(err.message);
+      setError(errMsg(err));
     }
   }
 

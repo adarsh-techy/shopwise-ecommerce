@@ -1,36 +1,30 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { api, dateTime, money } from '../api';
-import { ErrorNote, Pager, Spinner, StatusBadge } from '../components/ui.jsx';
-
-const next = {
-  pending: ['confirmed', 'cancelled'],
-  confirmed: ['processing', 'cancelled'],
-  processing: ['shipped', 'cancelled'],
-  shipped: ['delivered'],
-  delivered: [],
-  cancelled: [],
-};
-const statuses = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
+import { useAppDispatch, useAppSelector } from '../app/hooks';
+import { fetchAllOrders, updateOrderStatus } from '../features/orders/ordersSlice';
+import { NEXT_STATUS, ORDER_STATUSES } from '../common/constants';
+import { dateTime, errMsg, money, shortId } from '../common/utils/format';
+import { ErrorNote, Pager, Spinner, StatusBadge } from '../common/components/ui.jsx';
 
 export default function Orders() {
-  const [data, setData] = useState(null);
+  const dispatch = useAppDispatch();
+  const { items, meta, loaded, error: loadError } = useAppSelector((s) => s.orders.all);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const [open, setOpen] = useState(null);
   const [error, setError] = useState('');
 
-  const load = useCallback(() => {
-    api.get('/orders', { page, limit: 8, status }).then(setData).catch((e) => setError(e.message));
-  }, [page, status]);
-  useEffect(load, [load]);
+  const load = useCallback(() => dispatch(fetchAllOrders({ page, limit: 8, status })), [dispatch, page, status]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   async function move(id, to) {
     setError('');
     try {
-      await api.patch(`/orders/${id}/status`, { status: to });
+      await dispatch(updateOrderStatus({ id, status: to })).unwrap();
       load();
     } catch (e) {
-      setError(e.message);
+      setError(errMsg(e));
     }
   }
 
@@ -39,27 +33,27 @@ export default function Orders() {
       <div className="admin-head"><div><h2>Orders</h2><p className="muted">Move orders along: pending, confirmed, processing, shipped, delivered.</p></div></div>
       <div className="card">
         <div className="tabs">
-          {['', ...statuses].map((s) => (
+          {['', ...ORDER_STATUSES].map((s) => (
             <button key={s} className={status === s ? 'active' : ''} onClick={() => { setStatus(s); setPage(1); }}>
               {s || 'All'}
             </button>
           ))}
         </div>
-        <ErrorNote error={error} />
-        {!data ? <Spinner /> : (
+        <ErrorNote error={error || loadError} />
+        {!loaded ? <Spinner /> : (
           <table className="table">
             <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th className="right">Total</th><th>Status</th><th className="right">Move to</th></tr></thead>
             <tbody>
-              {data.data.map((o) => (
+              {items.map((o) => (
                 <Fragment key={o._id}>
                   <tr className="clickable" onClick={() => setOpen(open === o._id ? null : o._id)}>
-                    <td><strong>#{o._id.slice(-8).toUpperCase()}</strong><div className="muted small">{dateTime(o.createdAt)}</div></td>
-                    <td>{o.user?.name}<div className="muted small">{o.user?.email}</div></td>
-                    <td>{o.items.reduce((n, i) => n + i.quantity, 0)}</td>
-                    <td className="right">{money(o.totalAmount)}</td>
-                    <td><StatusBadge status={o.status} /></td>
-                    <td className="right" onClick={(e) => e.stopPropagation()}>
-                      {next[o.status].length === 0 ? <span className="muted small">Final</span> : next[o.status].map((s) => (
+                    <td data-label="Order"><strong>{shortId(o._id)}</strong><div className="muted small">{dateTime(o.createdAt)}</div></td>
+                    <td data-label="Customer">{o.user?.name}<div className="muted small">{o.user?.email}</div></td>
+                    <td data-label="Items">{o.items.reduce((n, i) => n + i.quantity, 0)}</td>
+                    <td data-label="Total" className="right">{money(o.totalAmount)}</td>
+                    <td data-label="Status"><StatusBadge status={o.status} /></td>
+                    <td data-label="Move to" className="right" onClick={(e) => e.stopPropagation()}>
+                      {NEXT_STATUS[o.status].length === 0 ? <span className="muted small">Final</span> : NEXT_STATUS[o.status].map((s) => (
                         <button key={s} className={`btn btn-sm ${s === 'cancelled' ? 'btn-ghost btn-danger' : 'btn-soft'}`} onClick={() => move(o._id, s)}>{s}</button>
                       ))}
                     </td>
@@ -78,11 +72,11 @@ export default function Orders() {
                   )}
                 </Fragment>
               ))}
-              {data.data.length === 0 && <tr><td colSpan="6" className="muted center">No orders here</td></tr>}
+              {items.length === 0 && <tr><td colSpan="6" className="muted center">No orders here</td></tr>}
             </tbody>
           </table>
         )}
-        <Pager meta={data?.meta} onPage={setPage} />
+        <Pager meta={meta} onPage={setPage} />
       </div>
     </div>
   );

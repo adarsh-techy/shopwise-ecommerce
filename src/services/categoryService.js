@@ -98,17 +98,25 @@ async function getTree({ onlyActive = false } = {}) {
   const filter = onlyActive ? { isActive: true } : {};
   const all = await Category.find(filter).sort({ name: 1 }).lean();
 
-  const nodes = new Map(all.map((c) => [String(c._id), { ...c, children: [] }]));
+  // how many products sit directly in each category
+  const counts = await Product.aggregate([{ $group: { _id: '$category', n: { $sum: 1 } } }]);
+  const direct = new Map(counts.map((c) => [String(c._id), c.n]));
+
+  const nodes = new Map(
+    all.map((c) => [String(c._id), { ...c, children: [], productCount: direct.get(String(c._id)) || 0 }])
+  );
   const roots = [];
   for (const node of nodes.values()) {
     const parent = node.parent && nodes.get(String(node.parent));
     if (parent) parent.children.push(node);
     else if (!node.parent) roots.push(node);
   }
+  // totalProducts = this category plus everything below it
   const strip = (n) => {
     delete n.ancestors;
     delete n.__v;
     n.children.forEach(strip);
+    n.totalProducts = n.productCount + n.children.reduce((sum, c) => sum + c.totalProducts, 0);
   };
   roots.forEach(strip);
   return roots;
