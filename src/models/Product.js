@@ -27,7 +27,6 @@ productSchema.index({ category: 1, status: 1, price: 1 });
 productSchema.index({ name: 'text', description: 'text' });
 productSchema.index({ createdAt: -1 });
 
-// price the customer actually pays
 productSchema.virtual('effectivePrice').get(function () {
   return this.salePrice != null ? this.salePrice : this.price;
 });

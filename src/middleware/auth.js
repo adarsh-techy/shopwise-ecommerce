@@ -13,7 +13,6 @@ const authenticate = asyncHandler(async (req, _res, next) => {
 
   const payload = jwt.verify(token, jwtSecret);
   const user = await User.findById(payload.sub);
-  // checking the DB every time means a deactivated user is locked out immediately
   if (!user) throw new AppError('User no longer exists', 401);
   if (!user.isActive) throw new AppError('Account is deactivated', 403);
 

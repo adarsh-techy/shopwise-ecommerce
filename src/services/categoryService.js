@@ -51,7 +51,6 @@ async function moveCategory(category, newParentId) {
   const newParent = await resolveParent(newParentId);
 
   if (newParent) {
-    // a category can't become its own parent, or sit under something it already contains
     const isSelf = newParent._id.equals(category._id);
     const isDescendant = newParent.ancestors.some((a) => a.equals(category._id));
     if (isSelf || isDescendant) {
@@ -64,7 +63,6 @@ async function moveCategory(category, newParentId) {
   category.parent = newParent ? newParent._id : null;
   category.ancestors = newAncestors;
 
-  // everything below this category needs its ancestor chain rewritten
   const descendants = await Category.find({ ancestors: category._id });
   const ops = descendants.map((d) => {
     const idx = d.ancestors.findIndex((a) => a.equals(category._id));
@@ -93,12 +91,10 @@ async function remove(id) {
   await category.deleteOne();
 }
 
-// builds the nested tree in memory from one query
 async function getTree({ onlyActive = false } = {}) {
   const filter = onlyActive ? { isActive: true } : {};
   const all = await Category.find(filter).sort({ name: 1 }).lean();
 
-  // how many products sit directly in each category
   const counts = await Product.aggregate([{ $group: { _id: '$category', n: { $sum: 1 } } }]);
   const direct = new Map(counts.map((c) => [String(c._id), c.n]));
 
@@ -111,7 +107,6 @@ async function getTree({ onlyActive = false } = {}) {
     if (parent) parent.children.push(node);
     else if (!node.parent) roots.push(node);
   }
-  // totalProducts = this category plus everything below it
   const strip = (n) => {
     delete n.ancestors;
     delete n.__v;
@@ -122,7 +117,6 @@ async function getTree({ onlyActive = false } = {}) {
   return roots;
 }
 
-// the category itself plus everything below it
 async function getSelfAndDescendantIds(id) {
   const rows = await Category.find({ $or: [{ _id: id }, { ancestors: id }] }).select('_id').lean();
   return rows.map((r) => r._id);

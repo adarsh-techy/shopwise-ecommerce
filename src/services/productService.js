@@ -31,7 +31,7 @@ async function update(id, data) {
   if (data.category) await assertCategory(data.category);
 
   product.set(data);
-  await product.save(); // save() so the salePrice validator sees the final price
+  await product.save();
   return product;
 }
 
@@ -60,7 +60,6 @@ async function list(query, { adminView = false } = {}) {
   }
 
   if (query.category) {
-    // parent category also returns products from every subcategory
     filter.category = { $in: await categoryService.getSelfAndDescendantIds(query.category) };
   }
 
@@ -68,7 +67,6 @@ async function list(query, { adminView = false } = {}) {
     if (query.minPrice != null && query.maxPrice != null && query.minPrice > query.maxPrice) {
       throw new AppError('minPrice cannot be greater than maxPrice', 400);
     }
-    // filter on the price the customer would actually pay
     const priceExpr = { $ifNull: ['$salePrice', '$price'] };
     const conds = [];
     if (query.minPrice != null) conds.push({ $gte: [priceExpr, query.minPrice] });

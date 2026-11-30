@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 
-
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' };
 const icons = {
   phone: (
@@ -42,7 +41,6 @@ const palette = [
   ['#14b8a6', '#22c55e'],
 ];
 
-// the API has no product images, so each product gets a gradient tile with a category icon
 export function ProductThumb({ name, category = '', size = 'md' }) {
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;

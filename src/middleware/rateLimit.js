@@ -12,7 +12,6 @@ const apiLimiter = rateLimit({
   skip: () => isTest,
 });
 
-// login/register get a much tighter limit to slow down brute forcing
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,

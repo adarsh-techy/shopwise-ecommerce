@@ -96,7 +96,6 @@ describe('categories', () => {
     const got = await request(app).get(`/api/categories/${c._id}`);
     expect(got.body.data.ancestors.map((n) => n.name)).toEqual(['X', 'B']);
 
-    // C is now reachable from X's side of the tree
     const tree = await request(app).get('/api/categories/tree');
     const xNode = tree.body.data.find((n) => n.name === 'X');
     expect(xNode.children[0].children[0].name).toBe('C');

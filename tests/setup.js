@@ -5,7 +5,6 @@ const request = require('supertest');
 let mongod;
 
 async function startDb() {
-  // allow pointing at a real mongo, handy where the binary can't be downloaded
   const uri = process.env.TEST_MONGO_URI || (mongod = await MongoMemoryServer.create()).getUri();
   await mongoose.connect(uri);
   await Promise.all(Object.values(mongoose.models).map((m) => m.init()));

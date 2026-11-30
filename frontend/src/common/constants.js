@@ -1,6 +1,5 @@
 export const ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
 
-// the statuses an order can move to from each status (mirrors the API rules)
 export const NEXT_STATUS = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['processing', 'cancelled'],
@@ -10,7 +9,6 @@ export const NEXT_STATUS = {
   cancelled: [],
 };
 
-// the happy path, used for the progress bar
 export const ORDER_STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'];
 
 export const SORT_OPTIONS = [

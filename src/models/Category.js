@@ -1,8 +1,5 @@
 const mongoose = require('mongoose');
 
-// Each category stores its parent and the full list of ancestors.
-// That makes "all descendants of X" a single indexed query
-// ({ ancestors: X }) and makes cycle checks cheap.
 const categorySchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -15,7 +12,6 @@ const categorySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// same name is fine under different parents, not under the same one
 categorySchema.index({ parent: 1, slug: 1 }, { unique: true });
 categorySchema.index({ ancestors: 1 });
 

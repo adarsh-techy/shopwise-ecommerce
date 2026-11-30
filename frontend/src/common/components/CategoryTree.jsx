@@ -5,10 +5,9 @@ function Node({ node, selected, onSelect, depth }) {
   const containsSelected = (n) => n._id === selected || n.children.some(containsSelected);
   const [open, setOpen] = useState(() => containsSelected(node));
 
-  // keep the branch open when something inside it gets selected
   useEffect(() => {
     if (containsSelected(node)) setOpen(true);
-  }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selected]);
 
   return (
     <li>
@@ -53,7 +52,6 @@ export default function CategoryTree({ tree, selected, onSelect }) {
   );
 }
 
-// flat list with indentation, for <select> dropdowns
 export function flattenTree(tree, depth = 0, out = []) {
   for (const n of tree) {
     out.push({ _id: n._id, name: n.name, depth });

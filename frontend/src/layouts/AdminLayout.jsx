@@ -18,7 +18,6 @@ export default function AdminLayout() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
 
-  // close the drawer after navigating
   useEffect(() => setOpen(false), [location.pathname]);
 
   return (

@@ -38,7 +38,6 @@ function depthOf(tree) {
   return tree.reduce((d, c) => Math.max(d, 1 + depthOf(c.children)), 0);
 }
 
-// keeps a node if it matches or any child matches
 function filterTree(nodes, q) {
   if (!q) return nodes;
   return nodes

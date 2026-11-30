@@ -1,4 +1,3 @@
-// Regenerates docs/ecommerce.postman_collection.json
 const fs = require('fs');
 
 const json = (o) => ({ mode: 'raw', raw: JSON.stringify(o, null, 2), options: { raw: { language: 'json' } } });

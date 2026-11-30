@@ -5,5 +5,4 @@ export const dateTime = (d) =>
 
 export const shortId = (id) => `#${id.slice(-8).toUpperCase()}`;
 
-// thunks reject with a plain string, other errors are Error objects
 export const errMsg = (e) => (typeof e === 'string' ? e : e?.message || 'Something went wrong');

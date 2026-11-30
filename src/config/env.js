@@ -2,7 +2,6 @@ require('dotenv').config({ quiet: true });
 
 const required = ['MONGO_URI', 'JWT_SECRET'];
 
-// tests set these themselves, so only complain outside of test runs
 if (process.env.NODE_ENV !== 'test') {
   const missing = required.filter((k) => !process.env[k]);
   if (missing.length) {

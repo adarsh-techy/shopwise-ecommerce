@@ -9,13 +9,11 @@ const wrap = (fn) => async (arg, thunk) => {
   }
 };
 
-// customer: own orders
 export const fetchMyOrders = createAsyncThunk('orders/fetchMine', wrap(async (params) => {
   const r = await api.get('/orders', params);
   return { items: r.data, meta: r.meta };
 }));
 
-// admin: every order
 export const fetchAllOrders = createAsyncThunk('orders/fetchAll', wrap(async (params) => {
   const r = await api.get('/orders', params);
   return { items: r.data, meta: r.meta };

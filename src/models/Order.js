@@ -2,8 +2,6 @@ const mongoose = require('mongoose');
 
 const ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
 
-// Item data is copied into the order so later product edits
-// don't change what the customer was charged.
 const orderItemSchema = new mongoose.Schema(
   {
     product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },

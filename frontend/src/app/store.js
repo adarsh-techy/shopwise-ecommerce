@@ -11,7 +11,6 @@ export const store = configureStore({
   reducer: { auth, cart, products, categories, orders, users, dashboard },
 });
 
-// keep the cart in localStorage
 let lastItems = store.getState().cart.items;
 store.subscribe(() => {
   const items = store.getState().cart.items;

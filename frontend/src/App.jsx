@@ -31,7 +31,6 @@ function RequireAuth({ role, children }) {
 export default function App() {
   const dispatch = useAppDispatch();
 
-  // restore the session from the saved token
   useEffect(() => {
     dispatch(bootstrapAuth());
   }, [dispatch]);

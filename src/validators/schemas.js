@@ -83,7 +83,7 @@ const product = {
     minPrice: Joi.number().min(0),
     maxPrice: Joi.number().min(0),
     sort: Joi.string().valid('price_asc', 'price_desc', 'newest', 'oldest', 'name_asc', 'name_desc'),
-    status: Joi.string().valid('active', 'inactive'), // admin only, ignored for customers
+    status: Joi.string().valid('active', 'inactive'),
   }),
 };
 
@@ -108,7 +108,7 @@ const order = {
     page: Joi.number().integer().min(1),
     limit: Joi.number().integer().min(1).max(100),
     status: Joi.string().valid('pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'),
-    user: objectId, // admin only
+    user: objectId,
   }),
 };
 

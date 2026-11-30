@@ -66,7 +66,6 @@ describe('auth', () => {
       .send({ isActive: false });
     expect(off.body.data.isActive).toBe(false);
 
-    // deactivated user is blocked even with an old token, and cannot log in
     expect((await request(app).get('/api/users/me').set(bearer(customer.token))).status).toBe(403);
     const login = await request(app).post('/api/auth/login').send({ email: customer.user.email, password: 'Password1' });
     expect(login.status).toBe(403);

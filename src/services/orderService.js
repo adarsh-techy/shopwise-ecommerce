@@ -3,7 +3,6 @@ const Product = require('../models/Product');
 const AppError = require('../utils/AppError');
 const { getPaging, pageMeta } = require('../utils/pagination');
 
-// which status can follow which
 const TRANSITIONS = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['processing', 'cancelled'],
@@ -15,8 +14,6 @@ const TRANSITIONS = {
 
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-// Put stock back for items we already took. Used when an order fails
-// halfway through and when an order is cancelled.
 async function restoreStock(items) {
   if (!items.length) return;
   await Product.bulkWrite(
@@ -27,7 +24,6 @@ async function restoreStock(items) {
 }
 
 async function createOrder(userId, { items, shippingAddress }) {
-  // same product listed twice -> merge quantities
   const wanted = new Map();
   for (const { productId, quantity } of items) {
     wanted.set(productId, (wanted.get(productId) || 0) + quantity);
@@ -38,8 +34,6 @@ async function createOrder(userId, { items, shippingAddress }) {
 
   try {
     for (const [productId, quantity] of wanted) {
-      // Conditional update: it only matches if the product is active and has
-      // enough stock, so two orders racing for the last unit can't both win.
       const product = await Product.findOneAndUpdate(
         { _id: productId, status: 'active', stock: { $gte: quantity } },
         { $inc: { stock: -quantity } },
@@ -59,7 +53,6 @@ async function createOrder(userId, { items, shippingAddress }) {
 
       reserved.push({ product: product._id, quantity });
 
-      // price comes from the DB, never from the request
       const unitPrice = product.salePrice != null ? product.salePrice : product.price;
       lines.push({
         product: product._id,
@@ -107,7 +100,6 @@ async function list(query, { userId, isAdmin }) {
 async function getById(id, { userId, isAdmin }) {
   const filter = isAdmin ? { _id: id } : { _id: id, user: userId };
   const order = await Order.findOne(filter).populate('user', 'name email');
-  // 404 instead of 403 so we don't reveal that someone else's order exists
   if (!order) throw new AppError('Order not found', 404);
   return order;
 }
@@ -118,7 +110,6 @@ async function changeStatus(order, next) {
     throw new AppError(`Cannot move order from ${order.status} to ${next}`, 400);
   }
 
-  // filter on the current status so two simultaneous updates can't both apply
   const updated = await Order.findOneAndUpdate(
     { _id: order._id, status: order.status },
     { $set: { status: next }, $push: { statusHistory: { status: next } } },

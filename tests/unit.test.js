@@ -1,4 +1,3 @@
-// pure unit tests, no database needed
 const { TRANSITIONS } = require('../src/services/orderService');
 const { getPaging, pageMeta } = require('../src/utils/pagination');
 const { errorHandler } = require('../src/middleware/error');
@@ -61,7 +60,7 @@ describe('validate middleware', () => {
     const req = { body: { email: 'a@b.com', password: 'Password1', name: 'Asha', role: 'admin' } };
     validate(auth.register)(req, {}, next);
     expect(next).toHaveBeenCalledWith();
-    expect(req.body.role).toBeUndefined(); // unknown keys are stripped
+    expect(req.body.role).toBeUndefined();
 
     const bad = jest.fn();
     validate(auth.register)({ body: { email: 'x' } }, {}, bad);

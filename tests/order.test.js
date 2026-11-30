@@ -30,7 +30,7 @@ describe('orders', () => {
       { productId: p2._id, quantity: 1 },
     ]);
     expect(res.status).toBe(201);
-    expect(res.body.data.totalAmount).toBe(410); // 2 * 80 + 250
+    expect(res.body.data.totalAmount).toBe(410);
     expect(res.body.data.status).toBe('pending');
     expect(await stockOf(p1._id)).toBe(8);
     expect(await stockOf(p2._id)).toBe(2);

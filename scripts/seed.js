@@ -1,5 +1,3 @@
-// Creates an admin user and a small category tree with a few products.
-// Safe to run more than once.
 const mongoose = require('mongoose');
 const { connectDb } = require('../src/config/db');
 const User = require('../src/models/User');
