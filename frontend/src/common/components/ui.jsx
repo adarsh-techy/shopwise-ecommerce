@@ -1,4 +1,6 @@
+import { FiX } from 'react-icons/fi';
 import { useEffect, useState } from 'react';
+import { cn } from '../utils/cn';
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' };
 const icons = {
@@ -41,36 +43,59 @@ const palette = [
   ['#14b8a6', '#22c55e'],
 ];
 
-export function ProductThumb({ name, category = '', size = 'md', image = '' }) {
+const THUMB = {
+  xs: 'size-[38px] shrink-0 rounded-[10px] text-[13px]',
+  sm: 'size-16 shrink-0 text-xl',
+  md: 'aspect-[5/4] rounded-none text-[34px] max-xs:text-[26px]',
+  lg: 'aspect-square w-full rounded-2xl text-[80px] max-md:aspect-[16/10] max-md:max-w-[360px]',
+};
+const THUMB_ICON = { xs: 'size-[52%]', sm: 'size-[52%]', md: 'size-[38%]', lg: 'size-[34%]' };
+
+export const PRODUCT_GRID = 'grid grid-cols-3 gap-[18px] max-lg:grid-cols-2 max-xs:gap-3';
+
+export function ProductThumb({ name, category = '', size = 'md', image = '', className = '', iconClassName = '' }) {
   const [failed, setFailed] = useState(false);
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const [a, b] = palette[h % palette.length];
+  const base = cn(
+    'relative grid place-items-center overflow-hidden rounded-xl font-extrabold tracking-[0.04em] text-white/95',
+    THUMB[size],
+    image && !failed && size === 'md' && 'aspect-square',
+    image && !failed && 'bg-slate-100',
+    className
+  );
   if (image && !failed) {
     return (
-      <div className={`thumb thumb-${size} has-image`}>
-        <img src={image} alt={name} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+      <div className={base}>
+        <img className="block size-full object-cover" src={image} alt={name} loading="lazy" decoding="async" onError={() => setFailed(true)} />
       </div>
     );
   }
   return (
-    <div className={`thumb thumb-${size}`} style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}>
-      <span className="thumb-glow" />
-      <svg viewBox="0 0 24 24" className="thumb-icon" aria-hidden="true">{icons[pickIcon(`${category} ${name}`)]}</svg>
+    <div className={base} style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}>
+      <span className="absolute -top-1/4 -right-[15%] size-[70%] rounded-full bg-white/15" />
+      <svg
+        viewBox="0 0 24 24"
+        className={cn('relative text-white drop-shadow-[0_4px_10px_rgba(0,0,0,0.18)] transition-transform duration-200 group-hover:scale-106', THUMB_ICON[size], iconClassName)}
+        aria-hidden="true"
+      >
+        {icons[pickIcon(`${category} ${name}`)]}
+      </svg>
     </div>
   );
 }
 
 export function SkeletonGrid({ count = 6 }) {
   return (
-    <div className="product-grid">
+    <div className={PRODUCT_GRID}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="card product-card skeleton-card">
-          <div className="sk sk-media" />
-          <div className="product-body">
-            <div className="sk sk-line short" />
-            <div className="sk sk-line" />
-            <div className="sk sk-line mid" />
+        <div key={i} className="card pointer-events-none flex flex-col overflow-hidden rounded-2xl">
+          <div className="sk aspect-[5/4] rounded-none" />
+          <div className="flex flex-1 flex-col gap-1.5 p-4 max-xs:p-3">
+            <div className="sk h-3.5 w-2/5" />
+            <div className="sk h-3.5 w-full" />
+            <div className="sk mt-1.5 h-5 w-3/5" />
           </div>
         </div>
       ))}
@@ -78,8 +103,18 @@ export function SkeletonGrid({ count = 6 }) {
   );
 }
 
-export function Badge({ tone = 'gray', children }) {
-  return <span className={`badge badge-${tone}`}>{children}</span>;
+const BADGE = {
+  gray: 'bg-slate-100 text-slate-600',
+  green: 'bg-green-100 text-green-700',
+  red: 'bg-red-100 text-red-700',
+  amber: 'bg-amber-100 text-amber-700',
+  blue: 'bg-blue-100 text-blue-700',
+  violet: 'bg-violet-100 text-violet-700',
+  cyan: 'bg-cyan-100 text-cyan-700',
+};
+
+export function Badge({ tone = 'gray', className = '', children }) {
+  return <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize', BADGE[tone] || BADGE.gray, className)}>{children}</span>;
 }
 
 const statusTone = {
@@ -90,9 +125,11 @@ const statusTone = {
   delivered: 'green',
   cancelled: 'red',
 };
-export const StatusBadge = ({ status }) => <Badge tone={statusTone[status] || 'gray'}>{status}</Badge>;
+export const StatusBadge = ({ status, className }) => <Badge tone={statusTone[status] || 'gray'} className={className}>{status}</Badge>;
 
-export function Modal({ title, onClose, children, footer }) {
+const MODAL_SIZE = { md: 'max-w-[560px]', lg: 'max-w-[980px]' };
+
+export function Modal({ title, subtitle, onClose, children, footer, size = 'md' }) {
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -100,16 +137,24 @@ export function Modal({ title, onClose, children, footer }) {
   }, [onClose]);
 
   return (
-    <div className="modal-backdrop" onMouseDown={onClose}>
-      <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <h3>{title}</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
-            ✕
+    <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-5 max-md:items-end max-md:p-0" onMouseDown={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        className={cn('flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_25px_60px_rgba(0,0,0,0.3)] max-md:max-h-[94vh] max-md:max-w-none max-md:rounded-b-none', MODAL_SIZE[size])}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-6 py-4 max-md:px-4">
+          <div className="min-w-0">
+            <h3 className="truncate">{title}</h3>
+            {subtitle && <p className="mt-0.5 mb-0 text-[13px] text-muted">{subtitle}</p>}
+          </div>
+          <button className="icon-btn shrink-0" onClick={onClose} aria-label="Close">
+            <FiX size={18} />
           </button>
         </div>
-        <div className="modal-body">{children}</div>
-        {footer && <div className="modal-foot">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-5 pb-2 max-md:px-4">{children}</div>
+        {footer && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-line bg-slate-50 px-6 py-3.5 max-md:px-4">{footer}</div>}
       </div>
     </div>
   );
@@ -118,7 +163,7 @@ export function Modal({ title, onClose, children, footer }) {
 export function Pager({ meta, onPage }) {
   if (!meta || meta.pages <= 1) return null;
   return (
-    <div className="pager">
+    <div className="flex items-center justify-center gap-4 pt-[22px] pb-1.5 text-sm text-muted max-md:gap-2.5">
       <button className="btn btn-ghost" disabled={meta.page <= 1} onClick={() => onPage(meta.page - 1)}>
         Previous
       </button>
@@ -133,14 +178,14 @@ export function Pager({ meta, onPage }) {
 }
 
 export const Empty = ({ title, hint, children }) => (
-  <div className="empty">
-    <div className="empty-icon">◌</div>
-    <h4>{title}</h4>
-    {hint && <p>{hint}</p>}
+  <div className="px-5 py-[60px] text-center text-muted">
+    <div className="text-[40px] text-slate-300">◌</div>
+    <h4 className="my-1.5 text-lg">{title}</h4>
+    {hint && <p className="mt-0 mb-4">{hint}</p>}
     {children}
   </div>
 );
 
 export const ErrorNote = ({ error }) => (error ? <div className="alert">{error}</div> : null);
 
-export const Spinner = () => <div className="page-loading">Loading...</div>;
+export const Spinner = () => <div className="p-[60px] text-center text-muted">Loading...</div>;

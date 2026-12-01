@@ -8,7 +8,7 @@ export default function CartSync() {
   const user = useAppSelector(selectUser);
   const items = useAppSelector(selectCartItems);
   const ready = useRef(false);
-  const customerId = user && user.role === 'customer' ? user._id : null;
+  const customerId = user && user.role === 'customer' && !user.mustChangePassword ? user._id : null;
 
   useEffect(() => {
     ready.current = false;

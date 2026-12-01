@@ -52,7 +52,9 @@ export const resetPassword = createAsyncThunk('auth/reset', async (body, thunk) 
 
 export const updateProfile = createAsyncThunk('auth/updateProfile', async (body, thunk) => {
   try {
-    return (await api.patch('/users/me', body)).data;
+    const r = await api.patch('/users/me', body);
+    if (r.token) setToken(r.token);
+    return r.data;
   } catch (e) {
     return fail(e, thunk);
   }

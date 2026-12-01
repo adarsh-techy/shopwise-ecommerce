@@ -19,6 +19,8 @@ export const SORT_OPTIONS = [
   ['name_desc', 'Name: Z to A'],
 ];
 
+export const ROLES = ['admin', 'customer'];
+
 export const LOW_STOCK_LIMIT = 5;
 export const SHOP_PAGE_SIZE = 9;
 export const ADMIN_PAGE_SIZE = 10;

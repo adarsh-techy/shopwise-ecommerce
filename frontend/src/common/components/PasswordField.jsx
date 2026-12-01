@@ -5,9 +5,9 @@ export default function PasswordField({ label = 'Password', value, onChange, hin
   return (
     <label className="field">
       <span>{label}</span>
-      <div className="pw-wrap">
-        <input type={show ? 'text' : 'password'} value={value} onChange={onChange} {...rest} />
-        <button type="button" className="pw-toggle" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>
+      <div className="relative">
+        <input className="pr-[62px]" type={show ? 'text' : 'password'} value={value} onChange={onChange} {...rest} />
+        <button type="button" className="absolute top-1/2 right-2 -translate-y-1/2 bg-transparent px-1.5 py-1 text-[13px] font-semibold text-primary" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>
           {show ? 'Hide' : 'Show'}
         </button>
       </div>

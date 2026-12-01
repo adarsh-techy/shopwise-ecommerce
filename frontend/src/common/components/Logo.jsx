@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { cn } from '../utils/cn';
 
 export function LogoMark({ size = 34 }) {
   return (
@@ -17,13 +18,13 @@ export function LogoMark({ size = 34 }) {
   );
 }
 
-export default function Logo({ light = false, to = '/', size = 34 }) {
+export default function Logo({ light = false, to = '/', size = 34, className = '' }) {
   const inner = (
     <>
       <LogoMark size={size} />
-      <span className="brand-word">Shop<em>wise</em></span>
+      <span className="font-extrabold tracking-[-0.03em]">Shop<em className={cn('not-italic', light ? 'text-indigo-300' : 'text-primary')}>wise</em></span>
     </>
   );
-  const cls = `brand ${light ? 'light' : ''}`;
+  const cls = cn('flex shrink-0 items-center gap-2.5 text-[19px] font-extrabold tracking-[-0.02em] hover:no-underline max-xs:text-[17px] [&>svg]:shrink-0', light ? 'text-white' : 'text-ink', className);
   return to ? <Link to={to} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>;
 }

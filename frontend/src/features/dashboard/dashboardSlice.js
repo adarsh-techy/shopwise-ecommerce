@@ -1,43 +1,39 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { api } from '../../common/api/client';
-import { LOW_STOCK_LIMIT } from '../../common/constants';
+import { logout } from '../auth/authSlice';
 
-export const fetchDashboard = createAsyncThunk('dashboard/fetch', async (_, { rejectWithValue }) => {
+export const fetchDashboard = createAsyncThunk('dashboard/fetch', async (range, { rejectWithValue }) => {
   try {
-    const safe = (call, fallback) => call.catch(() => fallback);
-    const empty = { data: [], meta: { total: 0 } };
-    const [users, products, orders, pending, recent, all] = await Promise.all([
-      safe(api.get('/users', { limit: 1 }), empty),
-      api.get('/products', { limit: 1 }),
-      safe(api.get('/orders', { limit: 1 }), empty),
-      safe(api.get('/orders', { limit: 1, status: 'pending' }), empty),
-      safe(api.get('/orders', { limit: 6 }), empty),
-      api.get('/products', { limit: 100, sort: 'name_asc' }),
-    ]);
-    return {
-      stats: {
-        users: users.meta.total,
-        products: products.meta.total,
-        orders: orders.meta.total,
-        pending: pending.meta.total,
-        low: all.data.filter((p) => p.stock <= LOW_STOCK_LIMIT),
-      },
-      recent: recent.data,
-    };
+    return (await api.get('/dashboard', range)).data;
   } catch (e) {
     return rejectWithValue(e.message);
   }
 });
 
+const initialState = { data: null, loading: false, error: '', updatedAt: null, requestId: null };
+
 const slice = createSlice({
   name: 'dashboard',
-  initialState: { stats: null, recent: [] },
+  initialState,
   reducers: {},
   extraReducers: (b) => {
-    b.addCase(fetchDashboard.fulfilled, (s, a) => {
-      s.stats = a.payload.stats;
-      s.recent = a.payload.recent;
+    b.addCase(fetchDashboard.pending, (s, a) => {
+      s.loading = true;
+      s.error = '';
+      s.requestId = a.meta.requestId;
     });
+    b.addCase(fetchDashboard.fulfilled, (s, a) => {
+      if (a.meta.requestId !== s.requestId) return;
+      s.data = a.payload;
+      s.loading = false;
+      s.updatedAt = Date.now();
+    });
+    b.addCase(fetchDashboard.rejected, (s, a) => {
+      if (a.meta.requestId !== s.requestId) return;
+      s.loading = false;
+      s.error = a.payload || 'Could not load the dashboard';
+    });
+    b.addCase(logout, () => initialState);
   },
 });
 

@@ -17,13 +17,24 @@ export const fetchProducts = createAsyncThunk('products/fetchList', wrap(async (
 export const fetchRow = createAsyncThunk('products/fetchRow', wrap(async ({ key, params }) => {
   const r = await api.get('/products', params);
   return { key, items: r.data };
+}), {
+  condition: ({ key }, { getState }) => getState().products.rows[key]?.status !== 'loading',
+});
+
+export const fetchRelated = createAsyncThunk('products/fetchRelated', wrap(async ({ id, category }) => {
+  const rel = await api.get('/products', { category, limit: 5 });
+  return { id, related: rel.data.filter((p) => p._id !== id).slice(0, 4) };
 }));
 
-export const fetchProduct = createAsyncThunk('products/fetchOne', wrap(async (id) => {
-  const product = (await api.get(`/products/${id}`)).data;
-  const rel = await api.get('/products', { category: product.category?._id, limit: 5 });
-  return { product, related: rel.data.filter((p) => p._id !== id).slice(0, 4) };
-}));
+export const fetchProduct = createAsyncThunk('products/fetchOne', async (id, thunk) => {
+  try {
+    const product = (await api.get(`/products/${id}`)).data;
+    if (product.category?._id) thunk.dispatch(fetchRelated({ id, category: product.category._id }));
+    return { product };
+  } catch (e) {
+    return thunk.rejectWithValue(e.message);
+  }
+});
 
 export const saveProduct = createAsyncThunk('products/save', wrap(async ({ id, body }) => (
   id ? api.put(`/products/${id}`, body) : api.post('/products', body)
@@ -49,6 +60,10 @@ const slice = createSlice({
       s.listStatus = 'error';
       s.listError = a.payload || a.error.message;
     });
+    b.addCase(fetchRow.pending, (s, a) => {
+      const row = s.rows[a.meta.arg.key];
+      s.rows[a.meta.arg.key] = { status: 'loading', items: row?.items || [] };
+    });
     b.addCase(fetchRow.fulfilled, (s, a) => {
       s.rows[a.payload.key] = { status: 'ready', items: a.payload.items };
     });
@@ -62,7 +77,9 @@ const slice = createSlice({
     });
     b.addCase(fetchProduct.fulfilled, (s, a) => {
       s.current = a.payload.product;
-      s.related = a.payload.related;
+    });
+    b.addCase(fetchRelated.fulfilled, (s, a) => {
+      if (s.current?._id === a.payload.id) s.related = a.payload.related;
     });
     b.addCase(fetchProduct.rejected, (s, a) => {
       s.currentError = a.payload || a.error.message;

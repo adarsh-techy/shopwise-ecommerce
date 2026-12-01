@@ -34,14 +34,14 @@ export default function ResetPassword() {
   if (!token) {
     return (
       <AuthShell title="Link not valid" subtitle="This reset link is missing its token.">
-        <p className="auth-alt"><Link to="/forgot-password">Request a new link</Link></p>
+        <p className="mt-[22px] text-center text-muted"><Link to="/forgot-password">Request a new link</Link></p>
       </AuthShell>
     );
   }
 
   return (
     <AuthShell title="Choose a new password" subtitle="Use at least 8 characters.">
-      <form onSubmit={submit} className="form">
+      <form onSubmit={submit} className="mt-[26px]">
         <PasswordField label="New password" required minLength={8} autoFocus value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         <PasswordField label="Confirm password" required minLength={8} value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} />
         <ErrorNote error={error} />

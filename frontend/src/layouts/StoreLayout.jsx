@@ -1,25 +1,89 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../app/hooks';
 import { logout, selectUser } from '../features/auth/authSlice';
 import { selectCartCount } from '../features/cart/cartSlice';
 import { fetchCategoryTree } from '../features/categories/categoriesSlice';
-import { isStaff } from '../common/utils/access';
+import { isAdmin } from '../common/utils/access';
 import Logo from '../common/components/Logo.jsx';
 import { ProductThumb } from '../common/components/ui.jsx';
+import { cn } from '../common/utils/cn';
+import { FiChevronDown, FiGrid, FiLogOut, FiMenu, FiPackage, FiRotateCcw, FiSearch, FiShield, FiShoppingBag, FiShoppingCart, FiTruck, FiUser, FiX } from 'react-icons/fi';
 
-const Icon = ({ children }) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {children}
-  </svg>
-);
+const env = import.meta.env;
+const STORE = {
+  promo: env.VITE_STORE_PROMO || '',
+  tagline: env.VITE_STORE_TAGLINE || '',
+  email: env.VITE_STORE_EMAIL || '',
+  phone: env.VITE_STORE_PHONE || '',
+};
+
+const ICON = { size: 22, strokeWidth: 1.8, 'aria-hidden': true };
+
+const CONTAINER = 'mx-auto max-w-[1180px] px-6 max-lg:px-5 max-xs:px-3.5';
+const TOP_ICON = 'relative flex flex-col items-center gap-px rounded-[10px] border-0 bg-transparent px-2.5 py-1.5 text-[11px] font-semibold text-ink hover:bg-slate-100 hover:no-underline max-[520px]:px-2';
+const TOP_LABEL = 'text-muted max-[520px]:hidden';
+const FOOT_LINK = 'block py-1 text-slate-400 hover:text-white hover:no-underline';
+const FOOT_HEAD = 'mb-3 text-sm text-white';
+const navLink = ({ isActive }) =>
+  cn('rounded-[9px] px-3.5 py-2 text-sm font-semibold hover:no-underline', isActive ? 'bg-primary-soft text-primary' : 'text-body hover:bg-slate-100');
+const CAT_CHIP = 'group/chip flex w-[84px] shrink-0 flex-col items-center gap-[5px] text-body no-underline! max-[520px]:w-[74px]';
+const CAT_CIRCLE = 'grid size-[52px] place-items-center overflow-hidden rounded-full border-2 border-transparent bg-white p-0.5 transition-[border-color,transform] duration-150 group-hover/chip:-translate-y-px group-hover/chip:border-primary max-[520px]:size-12';
+const CAT_LABEL = 'block w-full truncate text-center text-xs font-semibold';
+const MENU_ITEM = 'flex w-full items-center gap-2.5 rounded-lg border-0 bg-transparent px-3 py-2 text-left text-[13.5px] font-medium text-body hover:bg-slate-100 hover:text-ink hover:no-underline';
 
 const perks = [
-  ['Free delivery', 'On every order, tracked to your door', <path key="a" d="M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a1.5 1.5 0 1 0 0-.01M17 19a1.5 1.5 0 1 0 0-.01" />],
-  ['Easy cancellation', 'Cancel any time while pending', <path key="a" d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" />],
-  ['Secure checkout', 'Prices and stock checked on the server', <path key="a" d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4" />],
-  ['Live stock', 'What you see is what we have', <path key="a" d="M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10" />],
+  ['Free delivery', 'On every order, tracked to your door', FiTruck],
+  ['Easy cancellation', 'Cancel any time while pending', FiRotateCcw],
+  ['Secure checkout', 'Prices and stock checked on the server', FiShield],
+  ['Live stock', 'What you see is what we have', FiPackage],
 ];
+
+function AccountMenu({ user, onLogout }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const location = useLocation();
+  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => !ref.current?.contains(e.target) && setOpen(false);
+    const esc = (e) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button type="button" className={TOP_ICON} onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu">
+        <span className="relative">
+          <FiUser {...ICON} />
+        </span>
+        <span className={cn(TOP_LABEL, 'inline-flex items-center gap-0.5')}>Account <FiChevronDown size={11} /></span>
+      </button>
+      {open && (
+        <div role="menu" className="absolute top-[calc(100%+8px)] right-0 z-30 w-64 animate-pop-in rounded-2xl border border-line bg-white p-1.5 shadow-pop">
+          <div className="flex items-center gap-3 border-b border-slate-100 px-3 pt-2 pb-3">
+            <span className="avatar size-9 text-sm">{(user.name || '?')[0].toUpperCase()}</span>
+            <span className="min-w-0">
+              <strong className="block truncate text-sm text-ink">{user.name}</strong>
+              <span className="block truncate text-xs text-muted">{user.email}</span>
+            </span>
+          </div>
+          <div className="grid gap-0.5 pt-1.5">
+            <Link to="/profile" role="menuitem" className={MENU_ITEM}><FiUser size={15} /> My account</Link>
+            <Link to="/orders" role="menuitem" className={MENU_ITEM}><FiShoppingBag size={15} /> My orders</Link>
+            {isAdmin(user) && <Link to="/admin" role="menuitem" className={MENU_ITEM}><FiGrid size={15} /> Admin panel</Link>}
+            <button type="button" role="menuitem" className={cn(MENU_ITEM, 'text-danger hover:bg-red-50 hover:text-danger')} onClick={onLogout}><FiLogOut size={15} /> Log out</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function StoreLayout() {
   const dispatch = useAppDispatch();
@@ -48,67 +112,65 @@ export default function StoreLayout() {
   }
 
   return (
-    <div className="store">
-      <div className="promo">Free delivery on every order. Demo store, no real payments.</div>
-      <header className="topbar">
-        <div className="container topbar-inner">
-          <button className="icon-btn nav-toggle" onClick={() => setMenu(!menu)} aria-label="Menu">{menu ? '✕' : '☰'}</button>
+    <div>
+      {STORE.promo && <div className="bg-[linear-gradient(90deg,#312e81,#4f46e5,#7c3aed)] px-4 py-[7px] text-center text-[13px] font-semibold tracking-[0.01em] text-indigo-100 max-[520px]:text-xs">{STORE.promo}</div>}
+      <header className="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur-[8px]">
+        <div className={cn(CONTAINER, 'flex h-[68px] items-center gap-[22px] max-md:h-auto max-md:flex-wrap max-md:gap-2.5 max-md:py-2.5')}>
+          <button className="icon-btn hidden max-md:inline-block max-md:text-lg" onClick={() => setMenu(!menu)} aria-label="Menu">{menu ? <FiX size={20} /> : <FiMenu size={20} />}</button>
           <Logo />
-          <nav className={`nav ${menu ? 'open' : ''}`}>
-            <NavLink to="/" end>Shop</NavLink>
-            {user && <NavLink to="/orders">My orders</NavLink>}
-            {isStaff(user) && <NavLink to="/admin">Admin</NavLink>}
-          </nav>
-          <form className="top-search" onSubmit={search} role="search">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-            <input placeholder="Search products or SKU" value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Search" />
-          </form>
-          <div className="topbar-actions">
-            {user ? (
-              <Link to="/profile" className="top-icon">
-                <Icon><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></Icon>
-                <span>Account</span>
-              </Link>
-            ) : (
-              <Link to="/login" className="top-icon">
-                <Icon><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></Icon>
-                <span>Login</span>
-              </Link>
+          <nav
+            className={cn(
+              'flex flex-initial gap-1 max-md:absolute max-md:top-full max-md:right-0 max-md:left-0 max-md:hidden max-md:flex-col max-md:border-b max-md:border-line max-md:bg-white max-md:px-5 max-md:pt-2.5 max-md:pb-3.5 max-md:shadow-[0_10px_20px_rgba(15,23,42,0.06)]',
+              menu && 'max-md:z-20 max-md:flex'
             )}
-            {user && (
-              <button
-                className="top-icon"
-                onClick={() => {
+          >
+            <NavLink to="/" end className={navLink}>Shop</NavLink>
+            {user && <NavLink to="/orders" className={navLink}>My orders</NavLink>}
+            {isAdmin(user) && <NavLink to="/admin" className={navLink}>Admin</NavLink>}
+          </nav>
+          <form
+            className="flex max-w-[520px] flex-1 items-center gap-2.5 rounded-full border border-transparent bg-slate-100 px-4 text-muted transition-all focus-within:border-primary focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(79,70,229,0.12)] max-lg:max-w-[320px] max-md:order-3 max-md:max-w-none max-md:flex-[1_0_100%]"
+            onSubmit={search}
+            role="search"
+          >
+            <FiSearch size={18} aria-hidden />
+            <input className="border-0 bg-transparent px-0 py-2.5 focus:ring-0" placeholder="Search products or SKU" value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Search" />
+          </form>
+          <div className="ml-auto flex items-center gap-1.5 whitespace-nowrap max-md:order-2">
+            {user ? (
+              <AccountMenu
+                user={user}
+                onLogout={() => {
                   dispatch(logout());
                   navigate('/');
                 }}
-              >
-                <Icon><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" /></Icon>
-                <span>Log out</span>
-              </button>
+              />
+            ) : (
+              <Link to="/login" className={TOP_ICON}>
+                <FiUser {...ICON} />
+                <span className={TOP_LABEL}>Log in</span>
+              </Link>
             )}
-            <Link to="/cart" className="top-icon">
-              <Icon>
-                <circle cx="9" cy="21" r="1" />
-                <circle cx="20" cy="21" r="1" />
-                <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6" />
-              </Icon>
-              {count > 0 && <b className="cart-count">{count}</b>}
-              <span>Cart</span>
+            <Link to="/cart" className={TOP_ICON}>
+              <FiShoppingCart {...ICON} />
+              {count > 0 && <b className="absolute top-0 right-1 grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-primary px-1 text-[11px] font-bold text-white">{count}</b>}
+              <span className={TOP_LABEL}>Cart</span>
             </Link>
           </div>
         </div>
         {tree.length > 0 && (
-          <div className="cat-strip">
-            <div className="container cat-strip-inner">
-              <Link to="/" className={`cat-chip ${activeCategory === '' ? 'active' : ''}`}>
-                <span className="cat-circle all">All</span>
-                <small>Everything</small>
+          <div className="border-t border-line bg-white">
+            <div className={cn(CONTAINER, 'flex gap-1 overflow-x-auto pt-2.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden')}>
+              <Link to="/" className={CAT_CHIP}>
+                <span className={cn(CAT_CIRCLE, 'bg-primary-soft text-sm font-extrabold text-primary', activeCategory === '' && '-translate-y-px border-primary')}>All</span>
+                <small className={cn(CAT_LABEL, activeCategory === '' && 'text-primary')}>Everything</small>
               </Link>
               {tree.map((c) => (
-                <Link key={c._id} to={`/?category=${c._id}`} className={`cat-chip ${activeCategory === c._id ? 'active' : ''}`}>
-                  <span className="cat-circle"><ProductThumb name={c.name} category={c.name} size="xs" /></span>
-                  <small>{c.name}</small>
+                <Link key={c._id} to={`/?category=${c._id}`} className={CAT_CHIP}>
+                  <span className={cn(CAT_CIRCLE, activeCategory === c._id && '-translate-y-px border-primary')}>
+                    <ProductThumb name={c.name} category={c.name} image={c.image} size="xs" className="size-full rounded-full" iconClassName="size-[55%]" />
+                  </span>
+                  <small className={cn(CAT_LABEL, activeCategory === c._id && 'text-primary')} title={c.name}>{c.name}</small>
                 </Link>
               ))}
             </div>
@@ -116,52 +178,54 @@ export default function StoreLayout() {
         )}
       </header>
 
-      <main className="container main">
+      <main className={cn(CONTAINER, 'min-h-[55vh] pt-[26px] pb-[50px] max-md:pt-5 max-md:pb-10')}>
         <Outlet />
       </main>
 
-      <section className="perk-band">
-        <div className="container perk-band-grid">
-          {perks.map(([title, hint, path]) => (
-            <div key={title}>
-              <span className="perk-ico"><Icon>{path}</Icon></span>
-              <div><strong>{title}</strong><small>{hint}</small></div>
+      <section className="mt-[30px] border-t border-line bg-white">
+        <div className={cn(CONTAINER, 'grid grid-cols-4 gap-[18px] py-[22px] max-md:grid-cols-2 max-md:gap-3.5 max-md:py-4')}>
+          {perks.map(([title, hint, PerkIcon]) => (
+            <div key={title} className="flex items-center gap-3">
+              <span className="grid size-[42px] shrink-0 place-items-center rounded-xl bg-primary-soft text-primary max-md:size-9"><PerkIcon {...ICON} /></span>
+              <div className="min-w-0"><strong className="block text-sm text-ink max-md:text-[13px]">{title}</strong><small className="text-[12.5px] text-muted max-[520px]:hidden">{hint}</small></div>
             </div>
           ))}
         </div>
       </section>
 
-      <footer className="footer">
-        <div className="container footer-grid">
-          <div>
-            <Logo />
-            <p>Everyday electronics, home and books, with prices and stock checked on the server.</p>
-            <div className="footer-contact">
-              <span>support@shopwise.example</span>
-              <span>+91 00000 00000</span>
-            </div>
+      <footer className="bg-ink pt-11 text-left text-sm text-slate-400 max-md:pt-8">
+        <div className={cn(CONTAINER, 'grid grid-cols-[1.6fr_1fr_1fr_1fr] gap-9 max-lg:grid-cols-3 max-lg:gap-x-6 max-lg:gap-y-7 max-[560px]:grid-cols-2 max-[560px]:text-[13px]')}>
+          <div className="max-lg:col-span-full">
+            <Logo light />
+            {STORE.tagline && <p className="mt-2.5 mb-0 max-w-[300px]">{STORE.tagline}</p>}
+            {(STORE.email || STORE.phone) && (
+              <div className="mt-3.5 grid gap-1 text-[13.5px]">
+                {STORE.email && <a href={`mailto:${STORE.email}`} className="text-slate-400 hover:text-white">{STORE.email}</a>}
+                {STORE.phone && <a href={`tel:${STORE.phone.replace(/[^\d+]/g, '')}`} className="text-slate-400 hover:text-white">{STORE.phone}</a>}
+              </div>
+            )}
           </div>
           <div>
-            <h5>Shop</h5>
-            {tree.slice(0, 6).map((c) => <Link key={c._id} to={`/?category=${c._id}`}>{c.name}</Link>)}
-            <Link to="/">All products</Link>
+            <h5 className={FOOT_HEAD}>Shop</h5>
+            {tree.slice(0, 6).map((c) => <Link key={c._id} to={`/?category=${c._id}`} className={FOOT_LINK}>{c.name}</Link>)}
+            <Link to="/" className={FOOT_LINK}>All products</Link>
           </div>
           <div>
-            <h5>Account</h5>
-            <Link to="/orders">Track orders</Link>
-            <Link to="/cart">Cart</Link>
-            <Link to="/profile">Profile</Link>
-            <Link to="/login">Log in</Link>
+            <h5 className={FOOT_HEAD}>Account</h5>
+            <Link to="/orders" className={FOOT_LINK}>Track orders</Link>
+            <Link to="/cart" className={FOOT_LINK}>Cart</Link>
+            <Link to="/profile" className={FOOT_LINK}>Profile</Link>
+            <Link to="/login" className={FOOT_LINK}>Log in</Link>
           </div>
           <div>
-            <h5>Help</h5>
-            <Link to="/">Shipping and returns</Link>
-            <Link to="/">FAQ</Link>
-            <Link to="/">Contact us</Link>
-            <Link to="/">Privacy and terms</Link>
+            <h5 className={FOOT_HEAD}>Help</h5>
+            <Link to="/" className={FOOT_LINK}>Shipping and returns</Link>
+            <Link to="/" className={FOOT_LINK}>FAQ</Link>
+            <Link to="/" className={FOOT_LINK}>Contact us</Link>
+            <Link to="/" className={FOOT_LINK}>Privacy and terms</Link>
           </div>
         </div>
-        <div className="container footer-base">
+        <div className="mx-auto mt-[34px] flex max-w-[1180px] flex-wrap justify-between gap-x-3 gap-y-1 border-t border-slate-800 px-6 py-[18px] text-[13px] max-lg:px-5 max-md:mt-7 max-xs:px-3.5 max-xs:text-xs">
           <span>&copy; {new Date().getFullYear()} Shopwise. All rights reserved.</span>
           <span>Prices in INR, taxes included</span>
         </div>

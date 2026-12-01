@@ -35,14 +35,14 @@ export default function Register() {
 
   return (
     <AuthShell title="Create your account" subtitle="It takes less than a minute.">
-      <form onSubmit={submit} className="form">
+      <form onSubmit={submit} className="mt-[26px]">
         <label className="field"><span>Full name</span><input required minLength={2} autoFocus value={form.name} onChange={set('name')} /></label>
         <label className="field"><span>Email</span><input type="email" required value={form.email} onChange={set('email')} /></label>
         <PasswordField required minLength={8} placeholder="At least 8 characters" hint="Use 8 or more characters" value={form.password} onChange={set('password')} />
         <ErrorNote error={error} />
         <button className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? 'Creating...' : 'Sign up'}</button>
       </form>
-      <p className="auth-alt">Already have an account? <Link to="/login" state={location.state}>Log in</Link></p>
+      <p className="mt-[22px] text-center text-muted">Already have an account? <Link to="/login" state={location.state}>Log in</Link></p>
     </AuthShell>
   );
 }

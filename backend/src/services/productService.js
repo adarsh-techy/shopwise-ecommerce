@@ -1,0 +1,155 @@
+const mongoose = require('mongoose');
+const Product = require('../models/Product');
+const Category = require('../models/Category');
+const AppError = require('../utils/AppError');
+const categoryService = require('./categoryService');
+const { getPaging, pageMeta } = require('../utils/pagination');
+
+const escapeRegex = require('../utils/escapeRegex');
+
+const PRICE_EXPR = { $ifNull: ['$salePrice', '$price'] };
+
+const SORTS = {
+  price_asc: { effectivePrice: 1, _id: 1 },
+  price_desc: { effectivePrice: -1, _id: 1 },
+  newest: { createdAt: -1, _id: 1 },
+  oldest: { createdAt: 1, _id: 1 },
+  name_asc: { name: 1, _id: 1 },
+  name_desc: { name: -1, _id: 1 },
+};
+
+async function assertCategory(id) {
+  const exists = await Category.exists({ _id: id });
+  if (!exists) throw new AppError('Category not found', 404);
+}
+
+function assertSalePrice(product) {
+  if (product.salePrice != null && product.salePrice > product.price) {
+    throw new AppError('salePrice cannot be higher than price', 400, [
+      { field: 'salePrice', message: 'salePrice cannot be higher than price' },
+    ]);
+  }
+}
+
+async function create(data) {
+  await assertCategory(data.category);
+  const product = new Product(data);
+  assertSalePrice(product);
+  return product.save();
+}
+
+async function update(id, { expectedStock, ...data }) {
+  const product = await Product.findById(id);
+  if (!product) throw new AppError('Product not found', 404);
+  if (data.category) await assertCategory(data.category);
+
+  const { stock, ...rest } = data;
+  product.set(rest);
+  assertSalePrice(product);
+  await product.validate();
+
+  if (stock !== undefined && stock !== product.stock) {
+    const filter = { _id: product._id };
+    if (expectedStock !== undefined) filter.stock = expectedStock;
+    const res = await Product.updateOne(filter, { $set: { stock } });
+    if (!res.matchedCount) {
+      throw new AppError('Stock changed while you were editing (orders came in). Reload the product and try again', 409);
+    }
+  }
+
+  if (product.isModified()) await product.save();
+  return Product.findById(product._id);
+}
+
+async function remove(id) {
+  const product = await Product.findByIdAndDelete(id);
+  if (!product) throw new AppError('Product not found', 404);
+}
+
+const isHidden = (hidden, id) => hidden.some((h) => h.equals(id));
+
+async function getById(id, { adminView = false } = {}) {
+  const filter = adminView ? { _id: new mongoose.Types.ObjectId(id) } : { _id: new mongoose.Types.ObjectId(id), status: 'active' };
+  const [[raw], hidden] = await Promise.all([
+    Product.aggregate([
+      { $match: filter },
+      { $limit: 1 },
+      { $lookup: { from: Category.collection.name, localField: 'category', foreignField: '_id', pipeline: [{ $project: { name: 1, slug: 1 } }], as: 'category' } },
+    ]),
+    adminView ? [] : categoryService.getHiddenIds(),
+  ]);
+  if (!raw) throw new AppError('Product not found', 404);
+  const category = raw.category[0] || null;
+  if (category && isHidden(hidden, category._id)) throw new AppError('Product not found', 404);
+  return { ...Product.hydrate({ ...raw, category: category?._id }).toJSON(), category };
+}
+
+async function buildFilter(query, adminView) {
+  const filter = {};
+
+  if (!adminView) filter.status = 'active';
+  else if (query.status) filter.status = query.status;
+
+  if (query.search) {
+    const rx = new RegExp(escapeRegex(query.search), 'i');
+    filter.$or = [{ name: rx }, { sku: rx }, { description: rx }];
+  }
+
+  const hidden = adminView ? [] : await categoryService.getHiddenIds();
+  if (query.category) {
+    const ids = await categoryService.getSelfAndDescendantIds(query.category);
+    filter.category = { $in: ids.filter((c) => !isHidden(hidden, c)) };
+  } else if (hidden.length) {
+    filter.category = { $nin: hidden };
+  }
+
+  if (query.minPrice != null || query.maxPrice != null) {
+    if (query.minPrice != null && query.maxPrice != null && query.minPrice > query.maxPrice) {
+      throw new AppError('minPrice cannot be greater than maxPrice', 400);
+    }
+    const conds = [];
+    if (query.minPrice != null) conds.push({ $gte: [PRICE_EXPR, query.minPrice] });
+    if (query.maxPrice != null) conds.push({ $lte: [PRICE_EXPR, query.maxPrice] });
+    filter.$expr = { $and: conds };
+  }
+
+  return filter;
+}
+
+async function list(query, { adminView = false } = {}) {
+  const { page, limit, skip } = getPaging(query);
+  const filter = await buildFilter(query, adminView);
+  const sort = SORTS[query.sort] || SORTS.newest;
+
+  const [result] = await Product.aggregate([
+    { $match: filter },
+    {
+      $facet: {
+        total: [{ $count: 'n' }],
+        page: [
+          { $addFields: { effectivePrice: PRICE_EXPR } },
+          { $sort: sort },
+          { $skip: skip },
+          { $limit: limit },
+          { $project: { effectivePrice: 0 } },
+          {
+            $lookup: {
+              from: Category.collection.name,
+              localField: 'category',
+              foreignField: '_id',
+              pipeline: [{ $project: { name: 1, slug: 1 } }],
+              as: 'category',
+            },
+          },
+        ],
+      },
+    },
+  ]).collation({ locale: 'en', strength: 2 });
+
+  const items = result.page.map(({ category, ...raw }) => ({ ...Product.hydrate(raw).toJSON(), category: category[0] || null }));
+  const total = result.total.length ? result.total[0].n : 0;
+
+  return { items, meta: pageMeta(total, page, limit) };
+}
+
+module.exports = { create, update, remove, getById, list };

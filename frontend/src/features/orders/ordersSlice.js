@@ -14,7 +14,7 @@ export const fetchMyOrders = createAsyncThunk('orders/fetchMine', wrap(async (pa
   return { items: r.data, meta: r.meta };
 }));
 
-export const fetchAllOrders = createAsyncThunk('orders/fetchAll', wrap(async (params) => {
+export const fetchAllOrders = createAsyncThunk('orders/fetchAll', wrap(async ({ append, ...params }) => {
   const r = await api.get('/orders', params);
   return { items: r.data, meta: r.meta };
 }));
@@ -26,14 +26,45 @@ export const updateOrderStatus = createAsyncThunk('orders/updateStatus', wrap(as
   (await api.patch(`/orders/${id}/status`, { status })).data
 )));
 
-const blank = { items: [], meta: null, loaded: false, error: '' };
+const blank = { items: [], meta: null, loaded: false, loading: false, loadingMore: false, error: '', requestId: null };
 
 const slice = createSlice({
   name: 'orders',
   initialState: { mine: { ...blank }, all: { ...blank } },
   reducers: {},
   extraReducers: (b) => {
-    for (const [thunk, key] of [[fetchMyOrders, 'mine'], [fetchAllOrders, 'all']]) {
+    b.addCase(fetchAllOrders.pending, (s, a) => {
+      s.all.requestId = a.meta.requestId;
+      s.all.error = '';
+      if (a.meta.arg?.append) s.all.loadingMore = true;
+      else s.all.loading = true;
+    });
+    b.addCase(fetchAllOrders.fulfilled, (s, a) => {
+      if (a.meta.requestId !== s.all.requestId) return;
+      const { items, meta } = a.payload;
+      if (a.meta.arg?.append) {
+        const seen = new Set(s.all.items.map((o) => o._id));
+        s.all.items.push(...items.filter((o) => !seen.has(o._id)));
+      } else {
+        s.all.items = items;
+      }
+      s.all.meta = meta;
+      s.all.loaded = true;
+      s.all.loading = false;
+      s.all.loadingMore = false;
+    });
+    b.addCase(fetchAllOrders.rejected, (s, a) => {
+      if (a.meta.requestId !== s.all.requestId) return;
+      s.all.error = a.payload || a.error.message;
+      s.all.loaded = true;
+      s.all.loading = false;
+      s.all.loadingMore = false;
+    });
+    b.addCase(updateOrderStatus.fulfilled, (s, a) => {
+      const i = s.all.items.findIndex((o) => o._id === a.payload._id);
+      if (i !== -1) s.all.items[i] = { ...a.payload, user: s.all.items[i].user };
+    });
+    for (const [thunk, key] of [[fetchMyOrders, 'mine']]) {
       b.addCase(thunk.pending, (s) => {
         s[key].error = '';
       });

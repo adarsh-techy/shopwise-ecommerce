@@ -24,15 +24,6 @@ export const setUserRole = createAsyncThunk('users/setRole', wrap(async ({ id, r
   (await api.patch(`/users/${id}/role`, { role })).data
 )));
 
-export const fetchRoles = createAsyncThunk('users/fetchRoles', wrap(async () => (await api.get('/roles')).data));
-export const fetchPermissions = createAsyncThunk('users/fetchPermissions', wrap(async () => (await api.get('/permissions')).data));
-
-export const saveRole = createAsyncThunk('users/saveRole', wrap(async ({ name, body, isNew }) => (
-  isNew ? api.post('/roles', body) : api.put(`/roles/${name}`, body)
-)));
-
-export const deleteRole = createAsyncThunk('users/deleteRole', wrap((name) => api.del(`/roles/${name}`)));
-
 export const fetchCarts = createAsyncThunk('users/fetchCarts', wrap(async (params) => {
   const r = await api.get('/carts', params);
   return { items: r.data, meta: r.meta };
@@ -40,7 +31,7 @@ export const fetchCarts = createAsyncThunk('users/fetchCarts', wrap(async (param
 
 const slice = createSlice({
   name: 'users',
-  initialState: { items: [], meta: null, loaded: false, error: '', roles: [], permissions: [], carts: { items: [], meta: null, loaded: false, error: '' } },
+  initialState: { items: [], meta: null, loaded: false, error: '', carts: { items: [], meta: null, loaded: false, error: '' } },
   reducers: {},
   extraReducers: (b) => {
     b.addCase(fetchUsers.fulfilled, (s, a) => {
@@ -52,12 +43,6 @@ const slice = createSlice({
     b.addCase(fetchUsers.rejected, (s, a) => {
       s.error = a.payload || a.error.message;
       s.loaded = true;
-    });
-    b.addCase(fetchRoles.fulfilled, (s, a) => {
-      s.roles = a.payload;
-    });
-    b.addCase(fetchPermissions.fulfilled, (s, a) => {
-      s.permissions = a.payload;
     });
     b.addCase(fetchCarts.fulfilled, (s, a) => {
       s.carts = { items: a.payload.items, meta: a.payload.meta, loaded: true, error: '' };

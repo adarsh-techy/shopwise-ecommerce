@@ -1,4 +1,10 @@
+import { FiChevronDown, FiChevronRight } from 'react-icons/fi';
 import { useEffect, useState } from 'react';
+import { cn } from '../utils/cn';
+
+const row = (active) => cn('flex items-center rounded-lg', active ? 'bg-primary-soft' : 'hover:bg-slate-50');
+const TOGGLE = 'inline-grid w-5 cursor-pointer place-items-center border-0 bg-transparent px-0 py-1.5 text-xs text-muted';
+const label = (active) => cn('flex-1 cursor-pointer border-0 bg-transparent px-1 py-[7px] text-left text-sm text-body', active && 'font-bold text-primary');
 
 function Node({ node, selected, onSelect, depth }) {
   const hasKids = node.children.length > 0;
@@ -11,15 +17,15 @@ function Node({ node, selected, onSelect, depth }) {
 
   return (
     <li>
-      <div className={`tree-row ${selected === node._id ? 'active' : ''}`} style={{ paddingLeft: 8 + depth * 14 }}>
+      <div className={row(selected === node._id)} style={{ paddingLeft: 8 + depth * 14 }}>
         <button
-          className={`tree-toggle ${hasKids ? '' : 'invisible'}`}
+          className={cn(TOGGLE, !hasKids && 'invisible')}
           onClick={() => setOpen(!open)}
           aria-label="Toggle"
         >
-          {open ? '▾' : '▸'}
+          {open ? <FiChevronDown size={14} /> : <FiChevronRight size={14} />}
         </button>
-        <button className="tree-label" onClick={() => onSelect(node._id)}>
+        <button className={label(selected === node._id)} onClick={() => onSelect(node._id)}>
           {node.name}
         </button>
       </div>
@@ -36,11 +42,11 @@ function Node({ node, selected, onSelect, depth }) {
 
 export default function CategoryTree({ tree, selected, onSelect }) {
   return (
-    <ul className="tree">
+    <ul>
       <li>
-        <div className={`tree-row ${!selected ? 'active' : ''}`} style={{ paddingLeft: 8 }}>
-          <span className="tree-toggle invisible">▸</span>
-          <button className="tree-label" onClick={() => onSelect('')}>
+        <div className={row(!selected)} style={{ paddingLeft: 8 }}>
+          <span className={cn(TOGGLE, 'invisible')}><FiChevronRight size={14} /></span>
+          <button className={label(!selected)} onClick={() => onSelect('')}>
             All products
           </button>
         </div>
@@ -52,9 +58,46 @@ export default function CategoryTree({ tree, selected, onSelect }) {
   );
 }
 
+export function pathTo(tree, id, trail = []) {
+  for (const n of tree) {
+    const next = [...trail, n];
+    if (n._id === id) return next;
+    const found = pathTo(n.children, id, next);
+    if (found) return found;
+  }
+  return null;
+}
+
+export function CategoryPicker({ tree, value, onChange, placeholder = 'Select a category', subLabel = (p) => `Any ${p.name} (optional)`, hint = true }) {
+  const path = (value && pathTo(tree, value)) || [];
+  const levels = [{ options: tree, selected: path[0] }];
+  path.forEach((n, i) => {
+    if (n.children.length) levels.push({ options: n.children, selected: path[i + 1], parent: n });
+  });
+  return (
+    <div className="grid gap-2">
+      {levels.map(({ options, selected, parent }, i) => (
+        <select
+          key={parent?._id || 'root'}
+          className={cn(i > 0 && 'ml-3.5 w-[calc(100%-14px)]')}
+          value={selected?._id || ''}
+          onChange={(e) => onChange(e.target.value || parent?._id || '')}
+          aria-label={parent ? `Subcategory of ${parent.name}` : 'Category'}
+        >
+          <option value="">{parent ? subLabel(parent) : placeholder}</option>
+          {options.map((o) => (
+            <option key={o._id} value={o._id}>{o.name}{o.children.length ? ' ›' : ''}</option>
+          ))}
+        </select>
+      ))}
+      {hint && path.length > 0 && <small className="field-hint">{path.map((n) => n.name).join(' › ')}</small>}
+    </div>
+  );
+}
+
 export function flattenTree(tree, depth = 0, out = []) {
   for (const n of tree) {
-    out.push({ _id: n._id, name: n.name, depth });
+    out.push({ _id: n._id, name: n.name, image: n.image, depth });
     flattenTree(n.children, depth + 1, out);
   }
   return out;
