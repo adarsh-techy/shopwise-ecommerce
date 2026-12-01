@@ -79,7 +79,6 @@ checkout, order tracking and cancel, profile. Admin side (`/admin`): dashboard, 
 statuses), products (create/edit/delete, image upload), nested categories, users (create, change
 role between admin and customer, activate/deactivate), customer carts.
 If the API runs somewhere else, start it with `API_URL=http://host:port npm run dev`.
-Screenshots are in `docs/screenshots/`.
 
 ## Docs
 
@@ -268,7 +267,7 @@ backend/
   scripts/         seed, Postman and OpenAPI generators
   tests/           integration tests (supertest); helpers/ for setup
 frontend/          React + Vite app (see frontend/README.md)
-docs/              Postman collection, screenshots
+docs/              Postman collection, OpenAPI spec
 ```
 
 ## Env vars

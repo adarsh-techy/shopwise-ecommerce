@@ -392,14 +392,13 @@ export default function Audit() {
                 <th className={TH}>Action</th>
                 <th className={TH}>Item</th>
                 <th className={TH}>Changes</th>
-                <th className={TH}>IP</th>
                 <th className={cn(TH, 'w-8')} aria-label="Open" />
               </tr>
             </thead>
             <tbody>
               {!loaded
                 ? Array.from({ length: 8 }).map((_, i) => (
-                    <tr key={i}><td colSpan="8" className="py-3"><div className="sk h-9 w-full" /></td></tr>
+                    <tr key={i}><td colSpan="7" className="py-3"><div className="sk h-9 w-full" /></td></tr>
                   ))
                 : items.map((e, i) => {
                     const link = entityLink(e);
@@ -449,14 +448,13 @@ export default function Audit() {
                             <span className="text-muted">{e.message || '-'}</span>
                           )}
                         </td>
-                        <td data-label="IP" className="font-mono text-[11.5px] whitespace-nowrap text-muted">{e.ip || '-'}</td>
                         <td data-label="" className="text-slate-300 max-md:hidden"><FiChevronRight size={18} /></td>
                       </tr>
                     );
                   })}
               {loaded && items.length === 0 && (
                 <tr>
-                  <td colSpan="8" className="py-14 text-center text-muted">
+                  <td colSpan="7" className="py-14 text-center text-muted">
                     <FiInbox size={30} className="mx-auto mb-2 text-slate-300" />
                     <strong className="block text-ink">Nothing recorded here</strong>
                     <span className="text-[13px]">Changes made from now on will show up in this log.</span>

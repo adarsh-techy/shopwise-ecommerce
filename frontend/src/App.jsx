@@ -5,6 +5,7 @@ import { bootstrapAuth, selectAuthLoading, selectUser } from '@/features/auth/au
 import { isAdmin } from '@/utils/access';
 import CartSync from '@/components/cart/CartSync.jsx';
 import StoreLayout from '@/layouts/StoreLayout.jsx';
+import Logo from '@/components/ui/Logo.jsx';
 import AdminLayout from '@/layouts/AdminLayout.jsx';
 const Shop = lazy(() => import('@/pages/store/Shop.jsx'));
 const ProductDetail = lazy(() => import('@/pages/store/ProductDetail.jsx'));
@@ -70,12 +71,20 @@ export default function App() {
     <Suspense fallback={<div className="p-[60px] text-center text-muted">Loading...</div>}>
     <PasswordGate>
     <Routes>
+      <Route
+        path="/set-password"
+        element={
+          <div className="grid min-h-screen content-center gap-5 bg-page px-4 py-8">
+            <div className="flex justify-center md:hidden"><Logo to={null} /></div>
+            <SetPassword />
+          </div>
+        }
+      />
       <Route element={<StoreLayout />}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/set-password" element={<SetPassword />} />
         <Route path="/checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
         <Route path="/order-confirmation/:id" element={<RequireAuth><OrderConfirmation /></RequireAuth>} />
         <Route path="/" element={<Shop />} />

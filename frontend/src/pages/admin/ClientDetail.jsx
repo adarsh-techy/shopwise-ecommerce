@@ -8,7 +8,8 @@ import { setUserActive } from '@/features/users/usersSlice';
 import { api } from '@/api/client';
 import { PAYMENT_METHODS } from '@/constants';
 import { dateTime, isNotFound, money, shortId, timeAgo, day, plural } from '@/utils/format';
-import { StatusBadge } from '@/components/ui/ui.jsx';
+import { ProductThumb, StatusBadge } from '@/components/ui/ui.jsx';
+import ThumbStack from '@/components/ui/ThumbStack.jsx';
 import { useToast } from '@/components/ui/Toast.jsx';
 import { cn } from '@/utils/cn';
 import NotFound from '@/pages/NotFound.jsx';
@@ -122,7 +123,12 @@ export default function ClientDetail() {
                     <tr key={o._id} className="cursor-pointer transition-colors hover:bg-indigo-50/40" onClick={() => navigate(`/admin/orders/${o._id}`)}>
                       <td className="border-b border-slate-100 px-3 py-3 font-semibold text-ink">{shortId(o._id)}</td>
                       <td className="border-b border-slate-100 px-3 py-3 text-xs whitespace-nowrap text-muted" title={dateTime(o.createdAt)}>{day(o.createdAt)}</td>
-                      <td className="border-b border-slate-100 px-3 py-3 text-center tabular-nums">{o.units}</td>
+                      <td className="border-b border-slate-100 px-3 py-3">
+                        <div className="flex items-center justify-center gap-2">
+                          {o.thumbs && <ThumbStack items={o.thumbs} total={o.lines} size="size-7" />}
+                          <span className="tabular-nums">{o.units}</span>
+                        </div>
+                      </td>
                       <td className="border-b border-slate-100 px-3 py-3 text-xs whitespace-nowrap text-muted">{(PAYMENT_METHODS.find((m) => m.value === o.paymentMethod)?.label || o.paymentMethod).replace(' on delivery', '')}</td>
                       <td className="border-b border-slate-100 px-3 py-3"><StatusBadge status={o.status} /></td>
                       <td className="border-b border-slate-100 px-3 py-3 text-right font-semibold whitespace-nowrap text-ink tabular-nums">{money(o.totalAmount)}</td>
@@ -151,6 +157,7 @@ export default function ClientDetail() {
                 {client.topProducts.map((p, i) => (
                   <li key={p._id} className="flex items-center gap-3 border-b border-slate-100 py-2.5 last:border-b-0">
                     <span className="grid size-6 shrink-0 place-items-center rounded-md bg-slate-100 text-[11px] font-bold text-slate-600">{i + 1}</span>
+                    <ProductThumb name={p.name} image={p.image} size="xs" className="size-10 shrink-0 rounded-lg" />
                     <span className="min-w-0 flex-1">
                       <strong className="block truncate text-sm text-ink">{p.name}</strong>
                       <span className="text-xs text-muted">{plural(p.sold, 'unit')}</span>

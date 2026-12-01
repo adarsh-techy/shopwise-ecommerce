@@ -15,6 +15,8 @@ const cart = {
   list: Joi.object({
     page: Joi.number().integer().min(1),
     limit: Joi.number().integer().min(1).max(100),
+    search: Joi.string().trim().allow('').max(100),
+    sort: Joi.string().valid('recent', 'oldest', 'value_desc', 'items_desc'),
   }),
 };
 

@@ -32,7 +32,8 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.24.11",
     "morgan": "^1.12.1",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "jest": "^30.5.2",

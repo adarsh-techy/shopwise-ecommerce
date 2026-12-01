@@ -1,7 +1,24 @@
 const TOKEN_KEY = 'shop_token';
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
-export const setToken = (t) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY));
+const USER_KEY = 'shop_user';
+
+export const setToken = (t) => {
+  if (t) return localStorage.setItem(TOKEN_KEY, t);
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+};
+
+export const cacheUser = (u) => (u ? localStorage.setItem(USER_KEY, JSON.stringify(u)) : localStorage.removeItem(USER_KEY));
+
+export function getCachedUser() {
+  if (!getToken()) return null;
+  try {
+    return JSON.parse(localStorage.getItem(USER_KEY)) || null;
+  } catch {
+    return null;
+  }
+}
 
 export const SESSION_EXPIRED = 'auth:expired';
 

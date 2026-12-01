@@ -291,6 +291,7 @@ export default function Dashboard() {
                   {data.topProducts.map((p, i) => (
                     <li key={p._id} className={cn(LIST_ITEM, 'flex items-center gap-2.5 py-2')}>
                       <span className="grid size-[22px] place-items-center rounded-md bg-white text-[11px] font-extrabold text-slate-600">{i + 1}</span>
+                      <ProductThumb name={p.name} size="xs" image={p.image} className="size-[30px] rounded-lg" />
                       <span className={MAIN}><strong className={MAIN_NAME}>{p.name}</strong><small className={MAIN_SUB}>{p.sold} sold</small></span>
                       <b className={NUM}>{money(p.revenue)}</b>
                     </li>

@@ -23,6 +23,7 @@ import { NEXT_STATUS, ORDER_STATUSES, PAYMENT_METHODS, ISO_DAY } from '@/constan
 import { api } from '@/api/client';
 import { dateTime, money, shortId } from '@/utils/format';
 import { ErrorNote, StatusBadge } from '@/components/ui/ui.jsx';
+import ThumbStack from '@/components/ui/ThumbStack.jsx';
 import { useToast } from '@/components/ui/Toast.jsx';
 import { cn } from '@/utils/cn';
 import { FILTER_CONTROL, FILTER_LABEL, TH } from '@/styles/classes';
@@ -385,7 +386,12 @@ export default function Orders() {
                           </div>
                         </div>
                       </td>
-                      <td data-label="Items" className="tabular-nums">{o.items.reduce((n, it) => n + it.quantity, 0)}</td>
+                      <td data-label="Items">
+                        <div className="flex items-center gap-2 max-md:justify-end">
+                          <ThumbStack items={o.items} />
+                          <span className="text-[12px] whitespace-nowrap text-muted tabular-nums">{o.items.reduce((n, it) => n + it.quantity, 0)} pcs</span>
+                        </div>
+                      </td>
                       <td data-label="Payment" className="text-[12px] whitespace-nowrap text-muted uppercase">{o.paymentMethod}</td>
                       <td data-label="Total" className={cn(RIGHT, 'font-semibold text-ink tabular-nums')}>{money(o.totalAmount)}</td>
                       <td data-label="Status"><StatusBadge status={o.status} className="px-2 text-[11px]" /></td>

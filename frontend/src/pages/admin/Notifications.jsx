@@ -6,7 +6,8 @@ import { fetchRecentNotifications, markAllNotificationsRead, markNotificationRea
 import { api } from '@/api/client';
 import { dateTime, errMsg, shortId, timeAgo } from '@/utils/format';
 import { ErrorNote } from '@/components/ui/ui.jsx';
-import { NotificationIcon, notificationLink } from '@/components/admin/NotificationBell.jsx';
+import ThumbStack from '@/components/ui/ThumbStack.jsx';
+import { notificationLink } from '@/components/admin/NotificationBell.jsx';
 import { useToast } from '@/components/ui/Toast.jsx';
 import { cn } from '@/utils/cn';
 import { TH } from '@/styles/classes';
@@ -198,6 +199,7 @@ export default function Notifications() {
               <tr>
                 <th className={cn(TH, 'w-14 text-center')}>No.</th>
                 <th className={TH}>Notification</th>
+                <th className={TH}>Products</th>
                 <th className={TH}>Type</th>
                 <th className={TH}>Order</th>
                 <th className={TH}>Received</th>
@@ -209,7 +211,7 @@ export default function Notifications() {
               {!loaded
                 ? Array.from({ length: 8 }).map((_, i) => (
                     <tr key={i}>
-                      <td colSpan="7" className="py-3"><div className="sk h-10 w-full" /></td>
+                      <td colSpan="8" className="py-3"><div className="sk h-10 w-full" /></td>
                     </tr>
                   ))
                 : items.map((n, i) => {
@@ -222,16 +224,27 @@ export default function Notifications() {
                       >
                         <td data-label="No." className="text-center text-[12px] font-semibold text-slate-400 tabular-nums">{i + 1}</td>
                         <td data-label="Notification">
-                          <div className="flex items-start gap-3 max-md:justify-end">
-                            <span className="relative">
-                              <NotificationIcon type={n.type} />
-                              {!n.read && <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-white bg-primary" aria-label="Unread" />}
-                            </span>
+                          <div className="flex items-start gap-2 max-md:justify-end">
                             <span className="grid min-w-0 gap-0.5 max-md:text-right">
-                              <span className={cn('truncate text-ink', n.read ? 'font-medium' : 'font-bold')}>{n.title}</span>
+                              <span className={cn('flex min-w-0 items-center gap-2 text-ink max-md:justify-end', n.read ? 'font-medium' : 'font-bold')}>
+                                {!n.read && <span className="size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
+                                <span className="truncate">{n.title}</span>
+                              </span>
                               <span className="line-clamp-2 text-[12px] text-muted">{n.message}</span>
                             </span>
                           </div>
+                        </td>
+                        <td data-label="Products">
+                          {n.products?.items?.length ? (
+                            <div className="flex items-center gap-2 max-md:justify-end">
+                              <ThumbStack items={n.products.items} total={n.products.total} />
+                              <span className="max-w-[140px] truncate text-[12px] text-muted" title={n.products.items.map((i) => i.name).join(', ')}>
+                                {n.products.items[0].name}{n.products.total > 1 ? ` +${n.products.total - 1}` : ''}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-muted">-</span>
+                          )}
                         </td>
                         <td data-label="Type">
                           <span className={cn('inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ring-1', typeTone)}>{typeLabel}</span>
@@ -260,7 +273,7 @@ export default function Notifications() {
                   })}
               {loaded && items.length === 0 && (
                 <tr>
-                  <td colSpan="7" className="py-14 text-center text-muted">
+                  <td colSpan="8" className="py-14 text-center text-muted">
                     <FiInbox size={30} className="mx-auto mb-2 text-slate-300" />
                     <strong className="block text-ink">{view.key === 'unread' ? 'No unread notifications' : 'Nothing here yet'}</strong>
                     <span className="text-[13px]">New orders and cancellations will show up here.</span>

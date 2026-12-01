@@ -14,7 +14,7 @@ Shopwise is an e-commerce application built for the **Mid-Level Node.js Develope
 | --- | --- |
 | **backend/** | The REST API. Everything the machine test asks for lives here. |
 | **frontend/** | React app: the shop customers use and the admin panel staff use. |
-| **docs/** | Postman collection and OpenAPI (Swagger) spec covering every route, plus screenshots. |
+| **docs/** | Postman collection and OpenAPI (Swagger) spec covering every route. |
 | **docker-compose.yml** | MongoDB (replica set) + API + nginx-served frontend, one command. |
 
 Repository: <https://github.com/adarsh-techy/shopwise-ecommerce>
@@ -82,7 +82,7 @@ shopwise/
 │   │   ├── utils/, constants/, styles/
 │   │   └── App.jsx             routes; imports use '@/...' (= src/)
 │   ├── nginx.conf, Dockerfile, .env.example
-├── docs/                       ecommerce.postman_collection.json, openapi.json, screenshots/
+├── docs/                       ecommerce.postman_collection.json, openapi.json
 ├── docker-compose.yml, .env.example (for Docker)
 ├── README.md                   setup, endpoints, how things work
 └── CEREBRUM.md                 this file

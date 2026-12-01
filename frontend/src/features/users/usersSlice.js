@@ -17,14 +17,9 @@ export const setUserRole = createAsyncThunk('users/setRole', wrap(async ({ id, r
   (await api.patch(`/users/${id}/role`, { role })).data
 )));
 
-export const fetchCarts = createAsyncThunk('users/fetchCarts', wrap(async (params) => {
-  const r = await api.get('/carts', params);
-  return { items: r.data, meta: r.meta };
-}));
-
 const slice = createSlice({
   name: 'users',
-  initialState: { items: [], meta: null, loaded: false, error: '', carts: { items: [], meta: null, loaded: false, error: '' } },
+  initialState: { items: [], meta: null, loaded: false, error: '' },
   reducers: {},
   extraReducers: (b) => {
     b.addCase(fetchUsers.fulfilled, (s, a) => {
@@ -36,12 +31,6 @@ const slice = createSlice({
     b.addCase(fetchUsers.rejected, (s, a) => {
       s.error = a.payload || a.error.message;
       s.loaded = true;
-    });
-    b.addCase(fetchCarts.fulfilled, (s, a) => {
-      s.carts = { items: a.payload.items, meta: a.payload.meta, loaded: true, error: '' };
-    });
-    b.addCase(fetchCarts.rejected, (s, a) => {
-      s.carts = { ...s.carts, loaded: true, error: a.payload || a.error.message };
     });
   },
 });

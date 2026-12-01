@@ -9,6 +9,7 @@ import { ErrorNote } from '@/components/ui/ui.jsx';
 import { useToast } from '@/components/ui/Toast.jsx';
 import { cn } from '@/utils/cn';
 import { TD, TH_CAPS } from '@/styles/classes';
+import SummaryCard from '@/components/admin/SummaryCard';
 
 const BATCH = 20;
 const TABS = [['', 'All', 'total'], ['active', 'Active', 'active'], ['inactive', 'Deactivated', 'inactive']];
@@ -20,18 +21,6 @@ const SORTS = [
   ['orders_desc', 'Most orders'],
   ['recent_order', 'Recently ordered'],
 ];
-
-function SummaryCard({ icon: Icon, label, value, tone }) {
-  return (
-    <div className="card flex items-center gap-3 p-4">
-      <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', tone)}><Icon size={18} /></span>
-      <div>
-        <p className="m-0 text-xs font-semibold text-muted">{label}</p>
-        <p className="m-0 text-xl font-bold text-ink tabular-nums">{value ?? '·'}</p>
-      </div>
-    </div>
-  );
-}
 
 function SkeletonRows({ count }) {
   return Array.from({ length: count }, (_, i) => (

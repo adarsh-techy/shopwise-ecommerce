@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Order = require('../models/Order');
+const { withItemImages, withProductImage } = require('../utils/productImages');
 const AppError = require('../utils/AppError');
 const escapeRegex = require('../utils/escapeRegex');
 const { getPaging, pageMeta } = require('../utils/pagination');
@@ -93,24 +94,27 @@ async function getById(id) {
   const _id = new mongoose.Types.ObjectId(id);
   const [[client], orders, top] = await Promise.all([
     User.aggregate([{ $match: { _id, role: 'customer' } }, statsLookup, flattenStats, { $project: publicFields }]),
-    Order.find({ user: _id })
-      .sort({ createdAt: -1 })
-      .limit(100)
-      .select('status totalAmount createdAt paymentMethod items.quantity')
-      .lean(),
+    Order.aggregate([
+      { $match: { user: _id } },
+      { $sort: { createdAt: -1 } },
+      { $limit: 100 },
+      { $project: { status: 1, totalAmount: 1, createdAt: 1, paymentMethod: 1, 'items.quantity': 1, 'items.name': 1, 'items.image': 1, 'items.product': 1 } },
+      ...withItemImages,
+    ]),
     Order.aggregate([
       { $match: { user: _id, status: { $ne: 'cancelled' } } },
       { $unwind: '$items' },
-      { $group: { _id: '$items.product', name: { $last: '$items.name' }, sold: { $sum: '$items.quantity' }, spent: { $sum: '$items.lineTotal' } } },
+      { $group: { _id: '$items.product', name: { $last: '$items.name' }, image: { $last: '$items.image' }, sold: { $sum: '$items.quantity' }, spent: { $sum: '$items.lineTotal' } } },
       { $sort: { sold: -1, spent: -1 } },
       { $limit: 5 },
+      ...withProductImage(),
     ]),
   ]);
   if (!client) throw new AppError('Client not found', 404);
 
   return {
     ...client,
-    orders: orders.map((o) => ({ ...o, units: o.items.reduce((n, i) => n + i.quantity, 0), items: undefined })),
+    orders: orders.map(({ items, ...o }) => ({ ...o, units: items.reduce((n, i) => n + i.quantity, 0), thumbs: items.slice(0, 3).map((i) => ({ name: i.name, image: i.image || '' })), lines: items.length })),
     topProducts: top,
   };
 }

@@ -1,6 +1,7 @@
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const User = require('../models/User');
+const { withProductImage } = require('../utils/productImages');
 const AppError = require('../utils/AppError');
 const { TZ, DAY_MS, dayKey, startOf, addDays } = require('../utils/dates');
 
@@ -84,9 +85,10 @@ async function summary(query) {
           top: [
             { $match: { ...inRange, ...live } },
             { $unwind: '$items' },
-            { $group: { _id: '$items.product', name: { $last: '$items.name' }, sold: { $sum: '$items.quantity' }, revenue: { $sum: '$items.lineTotal' } } },
+            { $group: { _id: '$items.product', name: { $last: '$items.name' }, image: { $last: '$items.image' }, sold: { $sum: '$items.quantity' }, revenue: { $sum: '$items.lineTotal' } } },
             { $sort: { sold: -1, revenue: -1 } },
             { $limit: 5 },
+            ...withProductImage(),
           ],
         },
       },

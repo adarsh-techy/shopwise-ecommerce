@@ -1,12 +1,14 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { api, getToken, setToken } from '@/api/client';
+import { api, cacheUser, getCachedUser, getToken, setToken } from '@/api/client';
 
 const fail = (e, { rejectWithValue }) => rejectWithValue(e.message);
 
 export const bootstrapAuth = createAsyncThunk('auth/bootstrap', async () => {
   if (!getToken()) return null;
   try {
-    return (await api.get('/users/me')).data;
+    const user = (await api.get('/users/me')).data;
+    cacheUser(user);
+    return user;
   } catch {
     setToken(null);
     return null;
@@ -17,6 +19,7 @@ export const login = createAsyncThunk('auth/login', async ({ email, password }, 
   try {
     const r = await api.post('/auth/login', { email, password });
     setToken(r.data.token);
+    cacheUser(r.data.user);
     return r.data.user;
   } catch (e) {
     return fail(e, thunk);
@@ -27,6 +30,7 @@ export const register = createAsyncThunk('auth/register', async (form, thunk) =>
   try {
     const r = await api.post('/auth/register', form);
     setToken(r.data.token);
+    cacheUser(r.data.user);
     return r.data.user;
   } catch (e) {
     return fail(e, thunk);
@@ -54,6 +58,7 @@ export const updateProfile = createAsyncThunk('auth/updateProfile', async (body,
   try {
     const r = await api.patch('/users/me', body);
     if (r.token) setToken(r.token);
+    cacheUser(r.data);
     return r.data;
   } catch (e) {
     return fail(e, thunk);
@@ -62,7 +67,10 @@ export const updateProfile = createAsyncThunk('auth/updateProfile', async (body,
 
 const slice = createSlice({
   name: 'auth',
-  initialState: { user: null, loading: !!getToken() },
+  initialState: (() => {
+    const cached = getCachedUser();
+    return { user: cached, loading: !!getToken() && !cached };
+  })(),
   reducers: {
     logout(state) {
       setToken(null);

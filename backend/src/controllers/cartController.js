@@ -11,8 +11,8 @@ exports.saveMine = asyncHandler(async (req, res) => {
 });
 
 exports.list = asyncHandler(async (req, res) => {
-  const { items, meta } = await cartService.listAll(req.query);
-  ok(res, { data: items, meta });
+  const { items, meta, summary } = await cartService.listAll(req.query);
+  ok(res, { data: items, meta, summary });
 });
 
 exports.getForUser = asyncHandler(async (req, res) => {
