@@ -58,7 +58,7 @@ function AccountMenu({ user, onLogout }) {
 
   return (
     <div className="relative" ref={ref}>
-      <button type="button" className={TOP_ICON} onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu">
+      <button type="button" className={TOP_ICON} onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label="Account menu">
         <span className="relative">
           <FiUser {...ICON} />
         </span>
@@ -116,18 +116,19 @@ export default function StoreLayout() {
       {STORE.promo && <div className="bg-[linear-gradient(90deg,#312e81,#4f46e5,#7c3aed)] px-4 py-[7px] text-center text-[13px] font-semibold tracking-[0.01em] text-indigo-100 max-[520px]:text-xs">{STORE.promo}</div>}
       <header className="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur-[8px]">
         <div className={cn(CONTAINER, 'flex h-[68px] items-center gap-[22px] max-md:h-auto max-md:flex-wrap max-md:gap-2.5 max-md:py-2.5')}>
-          <button className="icon-btn hidden max-md:inline-block max-md:text-lg" onClick={() => setMenu(!menu)} aria-label="Menu">{menu ? <FiX size={20} /> : <FiMenu size={20} />}</button>
+          {user && <button className="icon-btn hidden max-md:inline-block max-md:text-lg" onClick={() => setMenu(!menu)} aria-label="Menu">{menu ? <FiX size={20} /> : <FiMenu size={20} />}</button>}
           <Logo />
+          {user && (
           <nav
             className={cn(
               'flex flex-initial gap-1 max-md:absolute max-md:top-full max-md:right-0 max-md:left-0 max-md:hidden max-md:flex-col max-md:border-b max-md:border-line max-md:bg-white max-md:px-5 max-md:pt-2.5 max-md:pb-3.5 max-md:shadow-[0_10px_20px_rgba(15,23,42,0.06)]',
               menu && 'max-md:z-20 max-md:flex'
             )}
           >
-            <NavLink to="/" end className={navLink}>Shop</NavLink>
             {user && <NavLink to="/orders" className={navLink}>My orders</NavLink>}
             {isAdmin(user) && <NavLink to="/admin" className={navLink}>Admin</NavLink>}
           </nav>
+          )}
           <form
             className="flex max-w-[520px] flex-1 items-center gap-2.5 rounded-full border border-transparent bg-slate-100 px-4 text-muted transition-all focus-within:border-primary focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(79,70,229,0.12)] max-lg:max-w-[320px] max-md:order-3 max-md:max-w-none max-md:flex-[1_0_100%]"
             onSubmit={search}
@@ -146,20 +147,21 @@ export default function StoreLayout() {
                 }}
               />
             ) : (
-              <Link to="/login" className={TOP_ICON}>
+              <Link to="/login" className={TOP_ICON} aria-label="Log in">
                 <FiUser {...ICON} />
                 <span className={TOP_LABEL}>Log in</span>
               </Link>
             )}
-            <Link to="/cart" className={TOP_ICON}>
+            <Link to="/cart" className={TOP_ICON} aria-label={count ? `Cart, ${count} item${count === 1 ? '' : 's'}` : 'Cart'}>
               <FiShoppingCart {...ICON} />
               {count > 0 && <b className="absolute top-0 right-1 grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-primary px-1 text-[11px] font-bold text-white">{count}</b>}
               <span className={TOP_LABEL}>Cart</span>
             </Link>
           </div>
         </div>
+      </header>
         {tree.length > 0 && (
-          <div className="border-t border-line bg-white">
+          <div className="border-b border-line bg-white">
             <div className={cn(CONTAINER, 'flex gap-1 overflow-x-auto pt-2.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden')}>
               <Link to="/" className={CAT_CHIP}>
                 <span className={cn(CAT_CIRCLE, 'bg-primary-soft text-sm font-extrabold text-primary', activeCategory === '' && '-translate-y-px border-primary')}>All</span>
@@ -176,7 +178,6 @@ export default function StoreLayout() {
             </div>
           </div>
         )}
-      </header>
 
       <main className={cn(CONTAINER, 'min-h-[55vh] pt-[26px] pb-[50px] max-md:pt-5 max-md:pb-10')}>
         <Outlet />

@@ -8,6 +8,7 @@ import { dateTime, errMsg, isNotFound, money } from '../common/utils/format';
 import NotFound from './NotFound.jsx';
 import { ErrorNote, Spinner, StatusBadge } from '../common/components/ui.jsx';
 import CheckoutSteps from '../common/components/CheckoutSteps.jsx';
+import PayNowButton, { PaymentStatus } from '../common/components/PayNowButton.jsx';
 
 const SUM_ROW = 'flex justify-between gap-4 py-1.5 text-[14px]';
 const VALUE = 'max-w-[60%] text-right max-[520px]:max-w-[55%]';
@@ -39,11 +40,13 @@ export default function OrderConfirmation() {
       <h2 className="text-[26px] max-md:text-[22px]">Order placed</h2>
       <p className="text-muted">Thank you. We will start getting it ready. Order <strong>#{order._id.slice(-8).toUpperCase()}</strong></p>
 
+      <PayNowButton order={order} onPaid={setOrder} className="mt-4 text-left" />
       <div className="card my-[22px] p-[22px] text-left max-xs:p-4">
         <div className={SUM_ROW}><span>Status</span><StatusBadge status={order.status} /></div>
         <div className={SUM_ROW}><span>Placed</span><span>{dateTime(order.createdAt)}</span></div>
-        <div className={SUM_ROW}><span>Payment</span><span>{method ? method.label : order.paymentMethod}</span></div>
+        <div className={SUM_ROW}><span>Payment</span><span className="flex items-center gap-2">{method ? method.label : order.paymentMethod} <PaymentStatus order={order} /></span></div>
         <div className={SUM_ROW}><span>Deliver to</span><span className={VALUE}>{order.shippingAddress}</span></div>
+        {order.shipping?.phone && <div className={SUM_ROW}><span>Mobile</span><span>{order.shipping.phone}</span></div>}
         <hr className="my-3 border-t border-line" />
         {order.items.map((i) => (
           <div key={i._id || i.product} className={SUM_ROW}><span className="min-w-0 wrap-anywhere">{i.name} <span className="text-muted">× {i.quantity}</span></span><span className="whitespace-nowrap tabular-nums">{money(i.lineTotal)}</span></div>

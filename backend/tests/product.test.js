@@ -22,6 +22,21 @@ beforeEach(async () => {
 const addProduct = (body) => request(app).post('/api/products').set(bearer(admin.token)).send(body);
 
 describe('products', () => {
+  test('filters by stock and sale, sorts by biggest discount', async () => {
+    await addProduct({ name: 'Half off', sku: 's1', price: 1000, salePrice: 500, stock: 3, category: cats.books._id });
+    await addProduct({ name: 'Ten off', sku: 's2', price: 1000, salePrice: 900, stock: 0, category: cats.books._id });
+    await addProduct({ name: 'Full price', sku: 's3', price: 300, stock: 8, category: cats.books._id });
+    await addProduct({ name: 'Same price', sku: 's4', price: 200, salePrice: 200, stock: 2, category: cats.books._id });
+    const names = async (q) => (await request(app).get('/api/products').query(q)).body.data.map((p) => p.name);
+
+    expect((await names({ onSale: true })).sort()).toEqual(['Half off', 'Ten off']);
+    expect((await names({ inStock: true })).sort()).toEqual(['Full price', 'Half off', 'Same price']);
+    expect(await names({ inStock: true, onSale: true })).toEqual(['Half off']);
+    expect(await names({ onSale: true, maxPrice: 600 })).toEqual(['Half off']);
+    expect((await names({ sort: 'discount_desc' })).slice(0, 2)).toEqual(['Half off', 'Ten off']);
+    expect((await request(app).get('/api/products').query({ inStock: 'maybe' })).status).toBe(400);
+  });
+
   test('admin creates product, customer cannot', async () => {
     const ok = await addProduct({ name: 'Phone', sku: 'ph-1', price: 100, stock: 5, category: cats.android._id });
     expect(ok.status).toBe(201);

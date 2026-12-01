@@ -17,6 +17,16 @@ const make = async (name, parent = null) => {
 };
 
 describe('categories', () => {
+  test('the shop tree shows new products and categories straight away', async () => {
+    const tree = () => request(app).get('/api/categories/tree').then((r) => r.body.data);
+    const books = (await request(app).post('/api/categories').set(bearer(admin.token)).send({ name: 'Books' })).body.data;
+    expect((await tree())[0].totalProducts).toBe(0);
+    await request(app).post('/api/products').set(bearer(admin.token)).send({ name: 'Novel', sku: 'n1', price: 10, stock: 1, category: books._id });
+    expect((await tree())[0].totalProducts).toBe(1);
+    await request(app).post('/api/categories').set(bearer(admin.token)).send({ name: 'Art' });
+    expect((await tree()).map((c) => c.name)).toEqual(['Art', 'Books']);
+  });
+
   test('customers cannot create categories', async () => {
     const c = await makeUser(app);
     const res = await request(app).post('/api/categories').set(bearer(c.token)).send({ name: 'X' });

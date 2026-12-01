@@ -98,11 +98,15 @@ async function remove(id) {
   await category.deleteOne();
 }
 
-async function getTree({ onlyActive = false } = {}) {
+function getTree({ onlyActive = false } = {}) {
+  return categoryCache.memo(onlyActive ? 'tree:shop' : 'tree:all', () => buildTree(onlyActive));
+}
+
+async function buildTree(onlyActive) {
   const filter = onlyActive ? { isActive: true } : {};
   const [all, counts] = await Promise.all([
     Category.find(filter).sort({ name: 1 }).lean(),
-    Product.aggregate([{ $group: { _id: '$category', n: { $sum: 1 } } }]),
+    Product.aggregate([...(onlyActive ? [{ $match: { status: 'active' } }] : []), { $group: { _id: '$category', n: { $sum: 1 } } }]),
   ]);
   const direct = new Map(counts.map((c) => [String(c._id), c.n]));
 

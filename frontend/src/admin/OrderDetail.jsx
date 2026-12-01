@@ -125,8 +125,16 @@ export default function OrderDetail() {
   const stats = order.customerStats;
   const user = order.user;
   const final = NEXT_STATUS[order.status].length === 0;
-  const paymentState =
-    order.status === 'cancelled'
+  const online = order.paymentMethod === 'razorpay';
+  const ONLINE_STATE = {
+    paid: { text: 'Paid online', cls: 'text-success' },
+    refunded: { text: 'Refunded', cls: 'text-muted' },
+    failed: { text: 'Payment failed', cls: 'text-danger' },
+    pending: { text: order.status === 'cancelled' ? 'Not paid' : 'Awaiting payment', cls: order.status === 'cancelled' ? 'text-muted' : 'text-warning' },
+  };
+  const paymentState = online
+    ? ONLINE_STATE[order.payment?.status] || ONLINE_STATE.pending
+    : order.status === 'cancelled'
       ? { text: 'Not charged', cls: 'text-muted' }
       : order.status === 'delivered'
         ? { text: 'Collected on delivery', cls: 'text-success' }
@@ -284,7 +292,20 @@ export default function OrderDetail() {
 
           <section className={CARD}>
             <h3 className={CARD_TITLE}><FiMapPin size={15} /> Shipping address</h3>
-            {order.shippingAddress ? (
+            {order.shipping ? (
+              <>
+                <p className="m-0 text-sm leading-relaxed text-ink">{order.shipping.address}</p>
+                <p className="mt-1 mb-0 text-sm text-ink">{order.shipping.district}, {order.shipping.state} - <span className="font-semibold tabular-nums">{order.shipping.pincode}</span></p>
+                <a href={`tel:${order.shipping.phone}`} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums">
+                  <FiPhone size={13} /> {order.shipping.phone}
+                </a>
+                <div>
+                  <button type="button" className="btn btn-ghost btn-sm mt-3" onClick={() => copy(`${order.shippingAddress}\nPhone: ${order.shipping.phone}`, 'Address')}>
+                    <FiCopy size={13} /> Copy address
+                  </button>
+                </div>
+              </>
+            ) : order.shippingAddress ? (
               <>
                 <p className="m-0 text-sm leading-relaxed whitespace-pre-line text-ink">{order.shippingAddress}</p>
                 <button type="button" className="btn btn-ghost btn-sm mt-3" onClick={() => copy(order.shippingAddress, 'Address')}>
@@ -301,7 +322,15 @@ export default function OrderDetail() {
             <Row label="Method">{payment?.label || order.paymentMethod}</Row>
             <Row label="Amount">{money(order.totalAmount)}</Row>
             <Row label="Status"><span className={paymentState.cls}>{paymentState.text}</span></Row>
-            {payment?.hint && <p className="mt-2 mb-0 rounded-lg bg-slate-50 px-3 py-2 text-xs text-muted">{payment.hint}</p>}
+            {online && order.payment?.razorpayPaymentId && <Row label="Razorpay payment"><span className="font-mono text-xs">{order.payment.razorpayPaymentId}</span></Row>}
+            {online && order.payment?.razorpayOrderId && <Row label="Razorpay order"><span className="font-mono text-xs">{order.payment.razorpayOrderId}</span></Row>}
+            {online && order.payment?.paidAt && <Row label="Paid at">{dateTime(order.payment.paidAt)}</Row>}
+            {online && order.payment?.refundId && <Row label="Refund"><span className="font-mono text-xs">{order.payment.refundId}</span></Row>}
+            {online && order.payment?.status === 'pending' && order.status === 'pending' && order.payment.expiresAt && (
+              <Row label="Pay before">{dateTime(order.payment.expiresAt)}</Row>
+            )}
+            {order.payment?.error && <p className="mt-2 mb-0 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{order.payment.error}</p>}
+            {!online && payment?.hint && <p className="mt-2 mb-0 rounded-lg bg-slate-50 px-3 py-2 text-xs text-muted">{payment.hint}</p>}
           </section>
 
           <section className={CARD}>

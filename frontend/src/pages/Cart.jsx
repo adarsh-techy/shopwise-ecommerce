@@ -57,7 +57,7 @@ export default function Cart() {
           ))}
         </div>
 
-        <aside className="card sticky top-[170px] p-[22px] max-md:static">
+        <aside className="card sticky top-[92px] p-[22px] max-md:static">
           <h4 className="mb-3.5 text-[17px]">Order summary</h4>
           <div className={SUM_ROW}><span className="text-muted">Subtotal ({units} item{units === 1 ? '' : 's'})</span><span>{money(subtotal)}</span></div>
           <div className={SUM_ROW}><span className="text-muted">Delivery</span><span className="font-semibold text-success">Free</span></div>

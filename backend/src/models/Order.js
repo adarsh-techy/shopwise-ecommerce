@@ -21,11 +21,33 @@ const orderSchema = new mongoose.Schema(
     totalAmount: { type: Number, required: true },
     status: { type: String, enum: ORDER_STATUSES, default: 'pending' },
     shippingAddress: { type: String, trim: true },
-    paymentMethod: { type: String, enum: ['cod', 'upi', 'card'], default: 'cod' },
+    shipping: {
+      type: new mongoose.Schema(
+        {
+          phone: { type: String, trim: true },
+          address: { type: String, trim: true },
+          district: { type: String, trim: true },
+          state: { type: String, trim: true },
+          pincode: { type: String, trim: true },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+    paymentMethod: { type: String, enum: ['cod', 'upi', 'card', 'razorpay'], default: 'cod' },
+    payment: {
+      status: { type: String, enum: ['pending', 'paid', 'failed', 'refunded'] },
+      razorpayOrderId: { type: String },
+      razorpayPaymentId: { type: String },
+      paidAt: { type: Date },
+      expiresAt: { type: Date },
+      refundId: { type: String },
+      error: { type: String },
+    },
     statusHistory: [
       {
         status: String,
-        by: { type: String, enum: ['customer', 'admin'] },
+        by: { type: String, enum: ['customer', 'admin', 'system'] },
         changedAt: { type: Date, default: Date.now },
         _id: false,
       },
@@ -37,6 +59,8 @@ const orderSchema = new mongoose.Schema(
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ createdAt: -1 });
+orderSchema.index({ 'payment.razorpayOrderId': 1 }, { sparse: true });
+orderSchema.index({ 'payment.status': 1, 'payment.expiresAt': 1 }, { sparse: true });
 
 orderSchema.set('toJSON', {
   transform: (_doc, ret) => {

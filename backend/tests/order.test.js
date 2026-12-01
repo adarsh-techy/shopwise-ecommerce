@@ -26,6 +26,24 @@ const order = (token, items) => request(app).post('/api/orders').set(bearer(toke
 const stockOf = async (id) => (await Product.findById(id)).stock;
 
 describe('orders', () => {
+  test('structured delivery address is validated, stored and turned into one line', async () => {
+    const shipping = { phone: '9876543210', address: '12 MG Road, Ernakulam', district: 'Ernakulam', state: 'Kerala', pincode: '682011' };
+    const send = (sh) => request(app).post('/api/orders').set(bearer(customer.token)).send({ items: [{ productId: p1._id, quantity: 1 }], shipping: sh });
+    const res = await send(shipping);
+    expect(res.status).toBe(201);
+    expect(res.body.data.shipping).toEqual(shipping);
+    expect(res.body.data.shippingAddress).toBe('12 MG Road, Ernakulam, Ernakulam, Kerala - 682011');
+
+    expect((await send({ ...shipping, phone: '12345' })).status).toBe(400);
+    expect((await send({ ...shipping, pincode: '0123' })).status).toBe(400);
+    expect((await send({ ...shipping, state: 'Atlantis' })).status).toBe(400);
+    const { district, ...noDistrict } = shipping;
+    expect((await send(noDistrict)).status).toBe(400);
+
+    const found = await request(app).get('/api/orders?search=9876543210').set(bearer(admin.token));
+    expect(found.body.data).toHaveLength(1);
+  });
+
   test('products in a hidden category cannot be ordered, and nothing is reserved', async () => {
     await request(app).put(`/api/categories/${p1.category}`).set(bearer(admin.token)).send({ isActive: false });
     const res = await order(customer.token, [{ productId: p1._id, quantity: 1 }]);

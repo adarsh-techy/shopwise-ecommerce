@@ -3,7 +3,6 @@ import { cn } from '../utils/cn';
 
 const STEPS = ['Cart', 'Details', 'Done'];
 
-// where the shopper is in the buying flow: 0 cart, 1 details, 2 order placed
 export default function CheckoutSteps({ current }) {
   return (
     <ol className="mb-4 flex items-center gap-2 text-[13px] font-semibold max-xs:text-xs" aria-label="Checkout progress">

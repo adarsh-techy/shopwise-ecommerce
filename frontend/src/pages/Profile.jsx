@@ -76,7 +76,7 @@ export default function Profile() {
     <div>
       <h2 className="mb-5 text-[26px] max-md:text-[22px]">My account</h2>
       <div className="grid grid-cols-[260px_minmax(0,1fr)] items-start gap-6 max-md:grid-cols-1 max-md:gap-4">
-      <aside className="card sticky top-[170px] grid justify-items-center gap-1 p-6 text-center max-md:static max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3.5 max-md:gap-y-3 max-md:p-4 max-md:text-left">
+      <aside className="card sticky top-[92px] grid justify-items-center gap-1 p-6 text-center max-md:static max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3.5 max-md:gap-y-3 max-md:p-4 max-md:text-left">
         <div className="avatar avatar-lg max-md:size-12 max-md:text-lg">{user.name[0].toUpperCase()}</div>
         <div className="grid min-w-0 gap-0.5 max-md:flex-1">
           <strong className="truncate">{user.name}</strong>

@@ -35,6 +35,17 @@ const refreshDays = Number(process.env.REFRESH_TOKEN_DAYS) || 30;
 const cookieSameSite = (process.env.COOKIE_SAMESITE || 'strict').toLowerCase();
 if (!['strict', 'lax', 'none'].includes(cookieSameSite)) throw new Error('COOKIE_SAMESITE must be strict, lax or none');
 
+const razorpay = {
+  keyId: process.env.RAZORPAY_KEY_ID || '',
+  keySecret: process.env.RAZORPAY_KEY_SECRET || '',
+  webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
+  timeoutMinutes: Number(process.env.PAYMENT_TIMEOUT_MINUTES) || 30,
+};
+razorpay.enabled = Boolean(razorpay.keyId && razorpay.keySecret);
+if (Boolean(razorpay.keyId) !== Boolean(razorpay.keySecret)) {
+  throw new Error('Set both RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET, or neither');
+}
+
 const corsOrigin = (process.env.CORS_ORIGIN || '')
   .split(',')
   .map((s) => s.trim())
@@ -54,6 +65,7 @@ module.exports = {
   bcryptRounds,
   exposeResetToken,
   mail,
+  razorpay,
   corsOrigin: corsOrigin.length ? corsOrigin : !isProd,
   trustProxy: process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY : false,
 };

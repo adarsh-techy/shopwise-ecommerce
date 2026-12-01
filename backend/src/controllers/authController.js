@@ -1,6 +1,7 @@
 const authService = require('../services/authService');
 const sessionService = require('../services/sessionService');
 const mailService = require('../services/mailService');
+const razorpay = require('../services/razorpayService');
 const AppError = require('../utils/AppError');
 const { exposeResetToken, refreshDays, cookieSameSite, cookieSecure } = require('../config/env');
 const { readCookie } = require('../utils/cookies');
@@ -85,7 +86,7 @@ exports.forgotPassword = asyncHandler(async (req, res) => {
 });
 
 exports.publicConfig = (_req, res) => {
-  res.json({ success: true, data: { passwordReset: mailService.isEnabled() || exposeResetToken } });
+  res.json({ success: true, data: { passwordReset: mailService.isEnabled() || exposeResetToken, onlinePayment: razorpay.isEnabled() } });
 };
 
 exports.resetPassword = asyncHandler(async (req, res) => {

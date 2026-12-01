@@ -8,6 +8,8 @@ const User = require('../models/User');
 const escapeRegex = require('../utils/escapeRegex');
 const { dayRange } = require('../utils/dates');
 const categoryService = require('./categoryService');
+const razorpay = require('./razorpayService');
+const { razorpay: razorpayConfig } = require('../config/env');
 
 const SORTS = {
   newest: { createdAt: -1 },
@@ -37,17 +39,136 @@ async function restoreStock(items, session = null) {
   );
 }
 
-async function createOrder(userId, { items, shippingAddress, paymentMethod }) {
+const formatAddress = (s) => `${s.address}, ${s.district}, ${s.state} - ${s.pincode}`;
+
+async function createOrder(userId, { items, shippingAddress: typed, shipping, paymentMethod }) {
+  const shippingAddress = shipping ? formatAddress(shipping) : typed;
+  if (paymentMethod === 'razorpay' && !razorpay.isEnabled()) {
+    throw new AppError('Online payment is not available right now', 400);
+  }
   const wanted = new Map();
   for (const { productId, quantity } of items) {
     wanted.set(productId, (wanted.get(productId) || 0) + quantity);
   }
 
   const hidden = await categoryService.getHiddenIds();
-  return withTransaction((session) => reserveAndCreate(userId, wanted, { shippingAddress, paymentMethod, hidden }, session));
+  const order = await withTransaction((session) => reserveAndCreate(userId, wanted, { shippingAddress, shipping, paymentMethod, hidden }, session));
+  return paymentMethod === 'razorpay' ? startOnlinePayment(order) : order;
 }
 
-async function reserveAndCreate(userId, wanted, { shippingAddress, paymentMethod, hidden = [] }, session) {
+async function startOnlinePayment(order) {
+  let rp;
+  try {
+    rp = await razorpay.createOrder(order);
+  } catch (err) {
+    await changeStatus(order, 'cancelled', 'system');
+    throw err;
+  }
+  return Order.findByIdAndUpdate(
+    order._id,
+    {
+      $set: {
+        payment: {
+          status: 'pending',
+          razorpayOrderId: rp.id,
+          expiresAt: new Date(Date.now() + razorpayConfig.timeoutMinutes * 60 * 1000),
+        },
+      },
+    },
+    { new: true }
+  );
+}
+
+async function ownUnpaidOrder(id, userId) {
+  const order = await Order.findOne({ _id: id, user: userId });
+  if (!order) throw new AppError('Order not found', 404);
+  if (order.paymentMethod !== 'razorpay') throw new AppError('This order is not paid online', 400);
+  if (order.payment?.status === 'paid') throw new AppError('This order is already paid', 409);
+  if (order.status === 'cancelled') throw new AppError('This order was cancelled', 400);
+  return order;
+}
+
+async function payAgain(id, userId) {
+  const order = await ownUnpaidOrder(id, userId);
+  if (order.payment?.expiresAt && order.payment.expiresAt < new Date()) {
+    throw new AppError('The time to pay for this order is over. Please place a new order', 400);
+  }
+  return order;
+}
+
+async function confirmPayment(id, userId, { razorpayOrderId, razorpayPaymentId, razorpaySignature }) {
+  const order = await Order.findOne({ _id: id, user: userId });
+  if (!order) throw new AppError('Order not found', 404);
+  if (order.payment?.razorpayOrderId !== razorpayOrderId) throw new AppError('This payment is for a different order', 400);
+  if (!razorpay.isValidPayment({ razorpayOrderId, razorpayPaymentId, signature: razorpaySignature })) {
+    throw new AppError('Payment could not be verified', 400);
+  }
+  return markPaid(razorpayOrderId, razorpayPaymentId);
+}
+
+async function markPaid(razorpayOrderId, razorpayPaymentId) {
+  const paid = await Order.findOneAndUpdate(
+    { 'payment.razorpayOrderId': razorpayOrderId, 'payment.status': { $ne: 'paid' }, status: { $ne: 'cancelled' } },
+    { $set: { 'payment.status': 'paid', 'payment.razorpayPaymentId': razorpayPaymentId, 'payment.paidAt': new Date() }, $unset: { 'payment.error': 1 } },
+    { new: true }
+  );
+  if (paid) return paid;
+
+  const order = await Order.findOne({ 'payment.razorpayOrderId': razorpayOrderId });
+  if (!order) throw new AppError('Order not found', 404);
+  if (order.status === 'cancelled' && order.payment.status !== 'refunded' && order.payment.status !== 'paid') {
+    order.payment.status = 'paid';
+    order.payment.razorpayPaymentId = razorpayPaymentId;
+    order.payment.paidAt = new Date();
+    await order.save();
+    return refundIfPaid(order);
+  }
+  return order;
+}
+
+async function markFailed(razorpayOrderId, reason) {
+  await Order.updateOne(
+    { 'payment.razorpayOrderId': razorpayOrderId, 'payment.status': 'pending' },
+    { $set: { 'payment.status': 'failed', 'payment.error': String(reason || 'Payment failed').slice(0, 300) } }
+  );
+}
+
+async function handleWebhook(event) {
+  const payment = event.payload?.payment?.entity;
+  if (!payment?.order_id) return;
+  if (event.event === 'payment.captured' || event.event === 'order.paid') await markPaid(payment.order_id, payment.id);
+  else if (event.event === 'payment.failed') await markFailed(payment.order_id, payment.error_description);
+}
+
+async function refundIfPaid(order) {
+  if (order.payment?.status !== 'paid' || !order.payment.razorpayPaymentId) return order;
+  try {
+    const r = await razorpay.refund(order.payment.razorpayPaymentId, order.totalAmount);
+    return Order.findByIdAndUpdate(order._id, { $set: { 'payment.status': 'refunded', 'payment.refundId': r.id }, $unset: { 'payment.error': 1 } }, { new: true });
+  } catch (err) {
+    return Order.findByIdAndUpdate(order._id, { $set: { 'payment.error': `Refund failed: ${err.message}` } }, { new: true });
+  }
+}
+
+async function expireUnpaid(now = new Date()) {
+  const stale = await Order.find({
+    paymentMethod: 'razorpay',
+    status: 'pending',
+    'payment.status': { $in: ['pending', 'failed'] },
+    'payment.expiresAt': { $lt: now },
+  });
+  let n = 0;
+  for (const order of stale) {
+    try {
+      await changeStatus(order, 'cancelled', 'system');
+      n += 1;
+    } catch {
+    }
+  }
+  return n;
+}
+
+async function reserveAndCreate(userId, wanted, { shippingAddress, shipping, paymentMethod, hidden = [] }, session) {
   const reserved = [];
   const lines = [];
 
@@ -92,6 +213,7 @@ async function reserveAndCreate(userId, wanted, { shippingAddress, paymentMethod
           items: lines,
           totalAmount,
           shippingAddress,
+          shipping,
           paymentMethod,
           statusHistory: [{ status: 'pending', by: 'customer' }],
         },
@@ -124,7 +246,7 @@ function filterStages(query, { userId, isAdmin }, { withStatus = true } = {}) {
   let joined = false;
   if (term) {
     const rx = new RegExp(escapeRegex(term), 'i');
-    const or = [{ 'items.name': rx }, { 'items.sku': rx }, { shippingAddress: rx }];
+    const or = [{ 'items.name': rx }, { 'items.sku': rx }, { shippingAddress: rx }, { 'shipping.phone': rx }];
     if (/^[0-9a-f]{4,24}$/i.test(term)) {
       or.push({ $expr: { $regexMatch: { input: { $toString: '$_id' }, regex: escapeRegex(term), options: 'i' } } });
     }
@@ -236,7 +358,7 @@ async function changeStatus(order, next, by) {
 
     if (next === 'cancelled') await restoreStock(updated.items, session);
     return updated;
-  });
+  }).then((updated) => (next === 'cancelled' ? refundIfPaid(updated) : updated));
 }
 
 async function updateStatus(id, status) {
@@ -254,4 +376,4 @@ async function cancelOwn(id, userId) {
   return changeStatus(order, 'cancelled', 'customer');
 }
 
-module.exports = { createOrder, list, summary, getById, updateStatus, cancelOwn, TRANSITIONS };
+module.exports = { createOrder, list, summary, getById, updateStatus, cancelOwn, payAgain, confirmPayment, handleWebhook, expireUnpaid, TRANSITIONS };

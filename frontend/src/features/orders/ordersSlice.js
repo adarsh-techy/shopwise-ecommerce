@@ -19,7 +19,10 @@ export const fetchAllOrders = createAsyncThunk('orders/fetchAll', wrap(async ({ 
   return { items: r.data, meta: r.meta };
 }));
 
-export const placeOrder = createAsyncThunk('orders/place', wrap(async (body) => (await api.post('/orders', body)).data));
+export const placeOrder = createAsyncThunk('orders/place', wrap(async (body) => {
+  const r = await api.post('/orders', body);
+  return r.checkout ? { ...r.data, checkout: r.checkout } : r.data;
+}));
 export const fetchOrder = createAsyncThunk('orders/fetchOne', wrap(async (id) => (await api.get(`/orders/${id}`)).data));
 export const cancelOrder = createAsyncThunk('orders/cancel', wrap(async (id) => (await api.patch(`/orders/${id}/cancel`)).data));
 export const updateOrderStatus = createAsyncThunk('orders/updateStatus', wrap(async ({ id, status }) => (

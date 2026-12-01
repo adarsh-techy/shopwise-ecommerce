@@ -16,7 +16,9 @@ const SORTS = {
   oldest: { createdAt: 1, _id: 1 },
   name_asc: { name: 1, _id: 1 },
   name_desc: { name: -1, _id: 1 },
+  discount_desc: { discount: -1, effectivePrice: 1, _id: 1 },
 };
+const ON_SALE = { $and: [{ $ne: [{ $ifNull: ['$salePrice', null] }, null] }, { $lt: ['$salePrice', '$price'] }] };
 
 async function assertCategory(id) {
   const exists = await Category.exists({ _id: id });
@@ -103,15 +105,16 @@ async function buildFilter(query, adminView) {
     filter.category = { $nin: hidden };
   }
 
-  if (query.minPrice != null || query.maxPrice != null) {
-    if (query.minPrice != null && query.maxPrice != null && query.minPrice > query.maxPrice) {
-      throw new AppError('minPrice cannot be greater than maxPrice', 400);
-    }
-    const conds = [];
-    if (query.minPrice != null) conds.push({ $gte: [PRICE_EXPR, query.minPrice] });
-    if (query.maxPrice != null) conds.push({ $lte: [PRICE_EXPR, query.maxPrice] });
-    filter.$expr = { $and: conds };
+  if (query.inStock === true || query.inStock === 'true') filter.stock = { $gt: 0 };
+
+  if (query.minPrice != null && query.maxPrice != null && query.minPrice > query.maxPrice) {
+    throw new AppError('minPrice cannot be greater than maxPrice', 400);
   }
+  const conds = [];
+  if (query.minPrice != null) conds.push({ $gte: [PRICE_EXPR, query.minPrice] });
+  if (query.maxPrice != null) conds.push({ $lte: [PRICE_EXPR, query.maxPrice] });
+  if (query.onSale === true || query.onSale === 'true') conds.push(ON_SALE);
+  if (conds.length) filter.$expr = { $and: conds };
 
   return filter;
 }
@@ -127,11 +130,11 @@ async function list(query, { adminView = false } = {}) {
       $facet: {
         total: [{ $count: 'n' }],
         page: [
-          { $addFields: { effectivePrice: PRICE_EXPR } },
+          { $addFields: { effectivePrice: PRICE_EXPR, discount: { $cond: [ON_SALE, { $divide: [{ $subtract: ['$price', '$salePrice'] }, '$price'] }, 0] } } },
           { $sort: sort },
           { $skip: skip },
           { $limit: limit },
-          { $project: { effectivePrice: 0 } },
+          { $project: { effectivePrice: 0, discount: 0 } },
           {
             $lookup: {
               from: Category.collection.name,

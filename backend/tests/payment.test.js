@@ -15,6 +15,17 @@ async function setup() {
 }
 
 describe('payment method on orders', () => {
+  test('online payment is refused while Razorpay keys are not set', async () => {
+    const { customer, product } = await setup();
+    const res = await request(app)
+      .post('/api/orders')
+      .set(bearer(customer.token))
+      .send({ items: [{ productId: String(product._id), quantity: 1 }], paymentMethod: 'razorpay' });
+    expect(res.status).toBe(400);
+    expect(await Product.findById(product._id).then((p) => p.stock)).toBe(10);
+    expect((await request(app).get('/api/config')).body.data.onlinePayment).toBe(false);
+  });
+
   test('defaults to cash on delivery', async () => {
     const { customer, product } = await setup();
     const res = await request(app)

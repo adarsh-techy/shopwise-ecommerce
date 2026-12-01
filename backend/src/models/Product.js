@@ -50,4 +50,11 @@ productSchema.set('toJSON', {
   },
 });
 
+const categoryCache = require('../utils/categoryCache');
+
+const forgetTrees = () => categoryCache.clearTrees();
+productSchema.post('save', forgetTrees);
+productSchema.post('deleteOne', { document: true, query: true }, forgetTrees);
+productSchema.post(['findOneAndUpdate', 'findOneAndDelete', 'updateOne', 'updateMany', 'deleteMany', 'bulkWrite', 'insertMany'], forgetTrees);
+
 module.exports = mongoose.model('Product', productSchema);

@@ -1,4 +1,5 @@
 const Joi = require('joi');
+const INDIAN_STATES = require('../utils/indianStates');
 
 const objectId = Joi.string().hex().length(24);
 
@@ -107,8 +108,10 @@ const product = {
     category: objectId,
     minPrice: Joi.number().min(0),
     maxPrice: Joi.number().min(0),
-    sort: Joi.string().valid('price_asc', 'price_desc', 'newest', 'oldest', 'name_asc', 'name_desc'),
+    sort: Joi.string().valid('price_asc', 'price_desc', 'newest', 'oldest', 'name_asc', 'name_desc', 'discount_desc'),
     status: Joi.string().valid('active', 'inactive'),
+    inStock: Joi.boolean(),
+    onSale: Joi.boolean(),
   }),
 };
 
@@ -116,7 +119,7 @@ const orderFilters = {
   search: Joi.string().trim().max(100).allow(''),
   from: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).message('Dates must look like 2026-12-31'),
   to: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).message('Dates must look like 2026-12-31'),
-  payment: Joi.string().valid('cod', 'upi', 'card'),
+  payment: Joi.string().valid('cod', 'upi', 'card', 'razorpay'),
 };
 
 const order = {
@@ -132,7 +135,14 @@ const order = {
       .max(50)
       .required(),
     shippingAddress: Joi.string().trim().max(500),
-    paymentMethod: Joi.string().valid('cod', 'upi', 'card').default('cod'),
+    shipping: Joi.object({
+      phone: Joi.string().trim().pattern(/^[6-9]\d{9}$/).required().messages({ 'string.pattern.base': 'Enter a 10-digit mobile number' }),
+      address: Joi.string().trim().min(5).max(300).required(),
+      district: Joi.string().trim().min(2).max(60).required(),
+      state: Joi.string().trim().valid(...INDIAN_STATES).required().messages({ 'any.only': 'Pick a state from the list' }),
+      pincode: Joi.string().trim().pattern(/^[1-9]\d{5}$/).required().messages({ 'string.pattern.base': 'Enter a 6-digit PIN code' }),
+    }),
+    paymentMethod: Joi.string().valid('cod', 'upi', 'card', 'razorpay').default('cod'),
   }),
   updateStatus: Joi.object({
     status: Joi.string().valid('pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled').required(),
@@ -146,6 +156,11 @@ const order = {
     sort: Joi.string().valid('newest', 'oldest', 'total_desc', 'total_asc'),
   }),
   summary: Joi.object({ user: objectId, ...orderFilters }),
+  verifyPayment: Joi.object({
+    razorpayOrderId: Joi.string().trim().max(64).required(),
+    razorpayPaymentId: Joi.string().trim().max(64).required(),
+    razorpaySignature: Joi.string().trim().hex().length(64).required(),
+  }),
 };
 
 const cart = {

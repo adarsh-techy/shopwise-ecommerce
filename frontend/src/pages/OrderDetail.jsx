@@ -7,6 +7,7 @@ import { PAYMENT_METHODS } from '../common/constants';
 import { dateTime, errMsg, isNotFound, money, shortId } from '../common/utils/format';
 import NotFound from './NotFound.jsx';
 import { ErrorNote, ProductThumb, Spinner, StatusBadge } from '../common/components/ui.jsx';
+import PayNowButton, { PaymentStatus } from '../common/components/PayNowButton.jsx';
 import { OrderProgress, OrderTimeline } from '../common/components/OrderStatus.jsx';
 
 const CARD = 'card p-[22px] max-xs:p-4';
@@ -68,8 +69,13 @@ export default function OrderDetail() {
           <h2 className="mb-0.5 text-[26px] max-md:text-[22px]">Order {shortId(order._id)}</h2>
           <span className="text-muted">Placed {dateTime(order.createdAt)} · {itemCount} item{itemCount === 1 ? '' : 's'}</span>
         </div>
-        <StatusBadge status={order.status} />
+        <div className="flex flex-wrap items-center gap-2">
+          <PaymentStatus order={order} />
+          <StatusBadge status={order.status} />
+        </div>
       </div>
+
+      <PayNowButton order={order} onPaid={setOrder} />
 
       <section className={CARD}>
         <h4 className={CARD_HEAD}>Order status</h4>
@@ -111,7 +117,9 @@ export default function OrderDetail() {
           <section className={CARD}>
             <h4 className={CARD_HEAD}>Delivery</h4>
             <div className={SUM_ROW}><span className="text-muted">Deliver to</span><span className={VALUE}>{order.shippingAddress || 'Not given'}</span></div>
-            <div className={SUM_ROW}><span className="text-muted">Payment</span><span>{method ? method.label : order.paymentMethod}</span></div>
+            {order.shipping?.phone && <div className={SUM_ROW}><span className="text-muted">Mobile</span><span>{order.shipping.phone}</span></div>}
+            <div className={SUM_ROW}><span className="text-muted">Payment</span><span className="flex items-center gap-2">{method ? method.label : order.paymentMethod} <PaymentStatus order={order} /></span></div>
+            {order.payment?.status === 'refunded' && <p className="mt-1 mb-0 text-[12.5px] text-muted">Your payment was refunded to the original method. Banks usually take 5–7 working days.</p>}
           </section>
           <section className={CARD}>
             <h4 className={CARD_HEAD}>History</h4>

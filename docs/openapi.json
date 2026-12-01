@@ -38,6 +38,9 @@
       "name": "Orders"
     },
     {
+      "name": "Payments"
+    },
+    {
       "name": "Admin"
     }
   ],
@@ -305,15 +308,72 @@
             ]
           },
           "shippingAddress": {
-            "type": "string"
+            "type": "string",
+            "description": "One-line address, built from shipping"
+          },
+          "shipping": {
+            "type": "object",
+            "properties": {
+              "phone": {
+                "type": "string",
+                "example": "9876543210"
+              },
+              "address": {
+                "type": "string"
+              },
+              "district": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "example": "Kerala"
+              },
+              "pincode": {
+                "type": "string",
+                "example": "682011"
+              }
+            }
           },
           "paymentMethod": {
             "type": "string",
             "enum": [
               "cod",
               "upi",
-              "card"
+              "card",
+              "razorpay"
             ]
+          },
+          "payment": {
+            "type": "object",
+            "description": "Online (Razorpay) orders only",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "paid",
+                  "failed",
+                  "refunded"
+                ]
+              },
+              "razorpayOrderId": {
+                "type": "string"
+              },
+              "razorpayPaymentId": {
+                "type": "string"
+              },
+              "paidAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "refundId": {
+                "type": "string"
+              }
+            }
           },
           "statusHistory": {
             "type": "array",
@@ -3012,7 +3072,13 @@
                       "quantity": 2
                     }
                   ],
-                  "shippingAddress": "12 MG Road, Kochi",
+                  "shipping": {
+                    "phone": "9876543210",
+                    "address": "12 MG Road",
+                    "district": "Ernakulam",
+                    "state": "Kerala",
+                    "pincode": "682011"
+                  },
                   "paymentMethod": "cod"
                 }
               }
@@ -3188,7 +3254,8 @@
               "enum": [
                 "cod",
                 "upi",
-                "card"
+                "card",
+                "razorpay"
               ]
             }
           },
@@ -3328,7 +3395,8 @@
               "enum": [
                 "cod",
                 "upi",
-                "card"
+                "card",
+                "razorpay"
               ]
             }
           }
@@ -3467,6 +3535,262 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/pay": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Razorpay checkout details for an unpaid online order (to retry paying)",
+        "description": "Customers only.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$",
+              "example": "665f1c2b9b1e8a0012345678"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/pay/verify": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Confirm a Razorpay payment: the signature is checked on the server",
+        "description": "Customers only.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$",
+              "example": "665f1c2b9b1e8a0012345678"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "example": {
+                  "razorpayOrderId": "order_XXXX",
+                  "razorpayPaymentId": "pay_XXXX",
+                  "razorpaySignature": "hex HMAC-SHA256"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Order"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/razorpay/webhook": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Razorpay webhook (payment.captured, order.paid, payment.failed), checked with X-Razorpay-Signature",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "example": {
+                  "event": "payment.captured",
+                  "payload": {}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {

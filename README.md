@@ -19,8 +19,8 @@ npm run dev              # or: npm start
 
 API runs on `http://localhost:3000/api`. Quick check: `GET /api/health`.
 
-The seed script creates an admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (required, there are no defaults),
-plus a demo customer only when `DEMO_CUSTOMER_EMAIL` / `DEMO_CUSTOMER_PASSWORD` are set.
+The seed script only creates the first admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (required, there are no defaults).
+It adds no products, categories or other data.
 
 ### Docker (full stack)
 
@@ -127,7 +127,10 @@ All responses look like `{ "success": true, "data": ..., "meta": ... }`. Errors 
 | POST / PUT / DELETE | /products(/:id) | admin |
 | POST | /orders | customer |
 | GET | /orders, /orders/:id | customer (own only) or admin (all). Admins can filter by `status`, `search`, `from`, `to`, `payment`, `user` and `sort` |
-| PATCH | /orders/:id/cancel | customer, own pending orders |
+| PATCH | /orders/:id/cancel | customer, own pending orders (a paid online order is refunded) |
+| POST | /orders/:id/pay | customer, Razorpay checkout details for an unpaid online order (retry) |
+| POST | /orders/:id/pay/verify | customer, `{ razorpayOrderId, razorpayPaymentId, razorpaySignature }` from Razorpay checkout; the signature is checked on the server |
+| POST | /payments/razorpay/webhook | Razorpay only, signed with `X-Razorpay-Signature` |
 | PATCH | /orders/:id/status | admin, `pending → confirmed → processing → shipped → delivered`, or `cancelled` before delivery (stock goes back) |
 | GET | /orders/summary | admin, order count and total per status (same filters as the list) |
 | GET | /clients, /clients/:id | admin, customers with order count, money spent, last order; one customer with their orders and favourite products |
@@ -140,10 +143,15 @@ All responses look like `{ "success": true, "data": ..., "meta": ... }`. Errors 
 Product sort values: `price_asc`, `price_desc`, `newest`, `oldest`, `name_asc`, `name_desc`.
 Admins calling the product endpoints also see inactive products.
 
-Order body:
+Order body (`shipping`: 10-digit mobile starting 6-9, 6-digit PIN, `state` must be an Indian state or union
+territory; the order also keeps a one-line `shippingAddress` built from it):
 
 ```json
-{ "items": [{ "productId": "...", "quantity": 2 }], "shippingAddress": "...", "paymentMethod": "cod" }
+{
+  "items": [{ "productId": "...", "quantity": 2 }],
+  "shipping": { "phone": "9876543210", "address": "12 MG Road", "district": "Ernakulam", "state": "Kerala", "pincode": "682011" },
+  "paymentMethod": "cod"
+}
 ```
 
 ## Roles
@@ -214,6 +222,23 @@ older token stops working (a password change returns a fresh token for the curre
 loaded on every request, so deactivating someone blocks them straight away even if their token hasn't
 expired. A customer asking for someone else's order gets 404.
 
+**Online payment (Razorpay).** Optional: set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` and the
+checkout offers "Pay online" next to the pay-on-delivery options.
+
+1. `POST /orders` with `"paymentMethod": "razorpay"` reserves the stock exactly like any order, then opens a
+   Razorpay order for the server-side total and returns `checkout` (`keyId`, `razorpayOrderId`, amount in paise).
+   If Razorpay cannot be reached, the order is cancelled and the stock released (502).
+2. The browser opens Razorpay Checkout with those values. On success it sends the three values Razorpay
+   returns to `POST /orders/:id/pay/verify`; the server checks the HMAC-SHA256 signature with the key secret
+   before marking the order `payment.status: paid`. The client never decides that an order is paid.
+3. The webhook (`payment.captured`, `order.paid`, `payment.failed`) does the same from Razorpay's side, so a
+   payment still counts if the customer closes the tab. Set `RAZORPAY_WEBHOOK_SECRET` to enable it.
+4. An online order nobody pays for is cancelled after `PAYMENT_TIMEOUT_MINUTES` (default 30) by a sweep that
+   runs every minute, and its stock comes back. Money that arrives after that is refunded automatically, and
+   cancelling a paid order (by the customer or an admin) refunds it in full.
+
+Use test keys (`rzp_test_...`) locally; Razorpay's test cards and UPI ids complete payments without real money.
+
 **Rate limiting.** Guests get 300 requests per 15 min per IP on the API; signed-in users are counted per
 account and get 3000 (an admin working in the panel easily passes 300). Register, login and password reset
 are limited to 20 per 15 min. Answers are 429 with standard `RateLimit-*` headers. `/api/health` is exempt. Set
@@ -265,7 +290,9 @@ the `.env` next to `docker-compose.yml` instead (see the root `.env.example`).
 | `RESEND_API_KEY`, `MAIL_FROM`, `APP_URL` | empty | Password reset emails through Resend. Leave all three empty to turn email off; set one and the other two are required |
 | `EXPOSE_RESET_TOKEN` | `false` | Local testing only: return the reset token in the response. Refused in production |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | required for `npm run seed` | The admin account the seed script creates |
-| `DEMO_CUSTOMER_EMAIL`, `DEMO_CUSTOMER_PASSWORD` | empty | Optional demo customer for the seed script |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | empty | Razorpay API keys. Both empty = no online payment; set one and the other is required |
+| `RAZORPAY_WEBHOOK_SECRET` | empty | Secret of the Razorpay webhook pointing at `/api/payments/razorpay/webhook` |
+| `PAYMENT_TIMEOUT_MINUTES` | `30` | Time to pay an online order before it is cancelled and its stock released |
 
 `MONGO_URI` and `JWT_SECRET` are checked at start-up: the app will not start without them. In production it
 also refuses a `JWT_SECRET` shorter than 32 characters, `BCRYPT_ROUNDS` below 10 and `EXPOSE_RESET_TOKEN=true`.

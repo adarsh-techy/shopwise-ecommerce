@@ -146,11 +146,24 @@ const collection = {
       item: [
         req('Place order (customer)', 'POST', '/orders', {
           auth: cust,
-          body: { items: [{ productId: '{{productId}}', quantity: 2 }], shippingAddress: '12 MG Road, Kochi', paymentMethod: 'cod' },
+          body: { items: [{ productId: '{{productId}}', quantity: 2 }], shipping: { phone: '9876543210', address: '12 MG Road', district: 'Ernakulam', state: 'Kerala', pincode: '682011' }, paymentMethod: 'cod' },
           event: saveVar('orderId', 'r.data._id'),
         }),
         req('My orders', 'GET', '/orders', { auth: cust, query: [['page', '1'], ['limit', '10']] }),
         req('Get order', 'GET', '/orders/{{orderId}}', { auth: cust }),
+        req('Place an online order (Razorpay; needs RAZORPAY_KEY_ID/SECRET)', 'POST', '/orders', {
+          auth: cust,
+          body: { items: [{ productId: '{{productId}}', quantity: 1 }], shipping: { phone: '9876543210', address: '12 MG Road', district: 'Ernakulam', state: 'Kerala', pincode: '682011' }, paymentMethod: 'razorpay' },
+          event: saveVar('orderId', 'r.data._id'),
+        }),
+        req('Get Razorpay checkout details again (retry payment)', 'POST', '/orders/{{orderId}}/pay', { auth: cust }),
+        req('Verify a Razorpay payment (values from the Razorpay checkout handler)', 'POST', '/orders/{{orderId}}/pay/verify', {
+          auth: cust,
+          body: { razorpayOrderId: 'order_XXXXXXXX', razorpayPaymentId: 'pay_XXXXXXXX', razorpaySignature: '<hex signature>' },
+        }),
+        req('Razorpay webhook (called by Razorpay, signed with X-Razorpay-Signature)', 'POST', '/payments/razorpay/webhook', {
+          body: { event: 'payment.captured', payload: { payment: { entity: { id: 'pay_XXXXXXXX', order_id: 'order_XXXXXXXX' } } } },
+        }),
         req('Cancel my pending order', 'PATCH', '/orders/{{orderId}}/cancel', { auth: cust }),
         req('All orders (admin)', 'GET', '/orders', { auth: admin, query: [['status', 'pending']] }),
         req('Update order status (admin)', 'PATCH', '/orders/{{orderId}}/status', { auth: admin, body: { status: 'confirmed' } }),
