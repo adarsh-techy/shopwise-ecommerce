@@ -3,7 +3,7 @@ const app = require('../src/app');
 const Product = require('../src/models/Product');
 const Order = require('../src/models/Order');
 const db = require('../src/config/db');
-const { startDb, stopDb, clearDb, makeUser, bearer } = require('./setup');
+const { startDb, stopDb, clearDb, makeUser, bearer } = require('./helpers/setup');
 
 let admin;
 let customer;
@@ -81,6 +81,20 @@ describe('orders', () => {
     expect(res.body.data.status).toBe('pending');
     expect(await stockOf(p1._id)).toBe(8);
     expect(await stockOf(p2._id)).toBe(2);
+  });
+
+  test('order items keep the product image; older orders without one get it from the product', async () => {
+    await Product.updateOne({ _id: p1._id }, { images: ['/uploads/mouse.webp'] });
+    const placed = (await order(customer.token, [{ productId: p1._id, quantity: 1 }, { productId: p2._id, quantity: 1 }])).body.data;
+    expect(placed.items.map((i) => i.image)).toEqual(['/uploads/mouse.webp', '']);
+
+    await Order.updateOne({ _id: placed._id }, { $unset: { 'items.0.image': 1 } });
+    await Product.updateOne({ _id: p2._id }, { image: '/uploads/keyboard.webp' });
+    const mine = (await request(app).get('/api/orders').set(bearer(customer.token))).body.data[0];
+    expect(mine.items.map((i) => i.image)).toEqual(['/uploads/mouse.webp', '/uploads/keyboard.webp']);
+    const one = (await request(app).get(`/api/orders/${placed._id}`).set(bearer(customer.token))).body.data;
+    expect(one.items.map((i) => i.image)).toEqual(['/uploads/mouse.webp', '/uploads/keyboard.webp']);
+    expect(one.itemProducts).toBeUndefined();
   });
 
   test('ignores a price sent by the client', async () => {

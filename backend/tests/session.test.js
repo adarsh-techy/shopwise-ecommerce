@@ -2,7 +2,7 @@ const request = require('supertest');
 const app = require('../src/app');
 const User = require('../src/models/User');
 const RefreshToken = require('../src/models/RefreshToken');
-const { startDb, stopDb, clearDb, bearer } = require('./setup');
+const { startDb, stopDb, clearDb, bearer } = require('./helpers/setup');
 
 beforeAll(startDb);
 afterAll(stopDb);

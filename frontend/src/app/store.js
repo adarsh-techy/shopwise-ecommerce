@@ -1,13 +1,13 @@
 import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
-import { api, SESSION_EXPIRED } from '../common/api/client';
-import auth, { logout } from '../features/auth/authSlice';
-import cart, { saveCart } from '../features/cart/cartSlice';
-import products from '../features/products/productsSlice';
-import categories from '../features/categories/categoriesSlice';
-import orders from '../features/orders/ordersSlice';
-import users from '../features/users/usersSlice';
-import dashboard from '../features/dashboard/dashboardSlice';
-import notifications from '../features/notifications/notificationsSlice';
+import { api, SESSION_EXPIRED } from '@/api/client';
+import auth, { logout } from '@/features/auth/authSlice';
+import cart, { saveCart } from '@/features/cart/cartSlice';
+import products from '@/features/products/productsSlice';
+import categories from '@/features/categories/categoriesSlice';
+import orders from '@/features/orders/ordersSlice';
+import users from '@/features/users/usersSlice';
+import dashboard from '@/features/dashboard/dashboardSlice';
+import notifications from '@/features/notifications/notificationsSlice';
 
 const sessions = createListenerMiddleware();
 sessions.startListening({

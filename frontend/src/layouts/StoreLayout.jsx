@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '../app/hooks';
-import { logout, selectUser } from '../features/auth/authSlice';
-import { selectCartCount } from '../features/cart/cartSlice';
-import { fetchCategoryTree } from '../features/categories/categoriesSlice';
-import { isAdmin } from '../common/utils/access';
-import Logo from '../common/components/Logo.jsx';
-import { ProductThumb } from '../common/components/ui.jsx';
-import { cn } from '../common/utils/cn';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { logout, selectUser } from '@/features/auth/authSlice';
+import { selectCartCount } from '@/features/cart/cartSlice';
+import { fetchCategoryTree } from '@/features/categories/categoriesSlice';
+import { isAdmin } from '@/utils/access';
+import Logo from '@/components/ui/Logo.jsx';
+import { ProductThumb } from '@/components/ui/ui.jsx';
+import { cn } from '@/utils/cn';
 import { FiChevronDown, FiGrid, FiLogOut, FiMenu, FiPackage, FiRotateCcw, FiSearch, FiShield, FiShoppingBag, FiShoppingCart, FiTruck, FiUser, FiX } from 'react-icons/fi';
 
 const env = import.meta.env;
@@ -116,17 +116,16 @@ export default function StoreLayout() {
       {STORE.promo && <div className="bg-[linear-gradient(90deg,#312e81,#4f46e5,#7c3aed)] px-4 py-[7px] text-center text-[13px] font-semibold tracking-[0.01em] text-indigo-100 max-[520px]:text-xs">{STORE.promo}</div>}
       <header className="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur-[8px]">
         <div className={cn(CONTAINER, 'flex h-[68px] items-center gap-[22px] max-md:h-auto max-md:flex-wrap max-md:gap-2.5 max-md:py-2.5')}>
-          {user && <button className="icon-btn hidden max-md:inline-block max-md:text-lg" onClick={() => setMenu(!menu)} aria-label="Menu">{menu ? <FiX size={20} /> : <FiMenu size={20} />}</button>}
+          {isAdmin(user) && <button className="icon-btn hidden max-md:inline-block max-md:text-lg" onClick={() => setMenu(!menu)} aria-label="Menu">{menu ? <FiX size={20} /> : <FiMenu size={20} />}</button>}
           <Logo />
-          {user && (
+          {isAdmin(user) && (
           <nav
             className={cn(
               'flex flex-initial gap-1 max-md:absolute max-md:top-full max-md:right-0 max-md:left-0 max-md:hidden max-md:flex-col max-md:border-b max-md:border-line max-md:bg-white max-md:px-5 max-md:pt-2.5 max-md:pb-3.5 max-md:shadow-[0_10px_20px_rgba(15,23,42,0.06)]',
               menu && 'max-md:z-20 max-md:flex'
             )}
           >
-            {user && <NavLink to="/orders" className={navLink}>My orders</NavLink>}
-            {isAdmin(user) && <NavLink to="/admin" className={navLink}>Admin</NavLink>}
+            <NavLink to="/admin" className={navLink}>Admin</NavLink>
           </nav>
           )}
           <form

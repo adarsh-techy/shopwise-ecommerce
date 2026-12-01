@@ -3,7 +3,7 @@ const { getPaging, pageMeta } = require('../src/utils/pagination');
 const { errorHandler } = require('../src/middleware/error');
 const AppError = require('../src/utils/AppError');
 const validate = require('../src/middleware/validate');
-const { auth } = require('../src/validators/schemas');
+const { auth } = require('../src/validators');
 
 describe('order status rules', () => {
   test('delivered and cancelled are final', () => {

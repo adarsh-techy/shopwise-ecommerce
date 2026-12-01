@@ -198,6 +198,7 @@ async function reserveAndCreate(userId, wanted, { shippingAddress, shipping, pay
         product: product._id,
         name: product.name,
         sku: product.sku,
+        image: product.images?.[0] || product.image || '',
         unitPrice,
         quantity,
         lineTotal: round2(unitPrice * quantity),
@@ -260,6 +261,36 @@ function filterStages(query, { userId, isAdmin }, { withStatus = true } = {}) {
   return { stages, joined };
 }
 
+const firstImage = (p) => ({ $ifNull: [{ $first: { $ifNull: [p + '.images', []] } }, { $ifNull: [p + '.image', ''] }] });
+const withItemImages = [
+  { $lookup: { from: Product.collection.name, localField: 'items.product', foreignField: '_id', pipeline: [{ $project: { image: 1, images: 1 } }], as: 'itemProducts' } },
+  {
+    $addFields: {
+      items: {
+        $map: {
+          input: '$items',
+          as: 'it',
+          in: {
+            $mergeObjects: [
+              '$$it',
+              {
+                image: {
+                  $cond: [
+                    { $gt: [{ $strLenCP: { $ifNull: ['$$it.image', ''] } }, 0] },
+                    '$$it.image',
+                    { $let: { vars: { p: { $first: { $filter: { input: '$itemProducts', cond: { $eq: ['$$this._id', '$$it.product'] } } } } }, in: firstImage('$$p') } },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      },
+    },
+  },
+  { $project: { itemProducts: 0 } },
+];
+
 async function list(query, ctx) {
   const { page, limit, skip } = getPaging(query);
   const { stages, joined } = filterStages(query, ctx);
@@ -272,6 +303,7 @@ async function list(query, ctx) {
           { $skip: skip },
           { $limit: limit },
           ...(ctx.isAdmin && !joined ? withCustomer : []),
+          ...withItemImages,
           { $project: { __v: 0 } },
         ],
         total: [{ $count: 'n' }],
@@ -300,6 +332,7 @@ async function getById(id, { userId, isAdmin }) {
   const pipeline = [
     { $match: match },
     { $limit: 1 },
+    ...withItemImages,
     { $lookup: { from: User.collection.name, localField: 'user', foreignField: '_id', pipeline: [{ $project: isAdmin ? ADMIN_USER_FIELDS : USER_FIELDS }], as: 'customer' } },
   ];
   if (isAdmin) {

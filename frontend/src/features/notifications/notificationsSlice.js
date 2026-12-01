@@ -1,14 +1,7 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { api } from '../../common/api/client';
-import { logout } from '../auth/authSlice';
-
-const wrap = (fn) => async (arg, thunk) => {
-  try {
-    return await fn(arg);
-  } catch (e) {
-    return thunk.rejectWithValue(e.message);
-  }
-};
+import { api } from '@/api/client';
+import { logout } from '@/features/auth/authSlice';
+import { wrap } from '@/app/thunk';
 
 export const fetchRecentNotifications = createAsyncThunk('notifications/fetchRecent', wrap(() => api.get('/notifications', { limit: 8 })));
 export const markNotificationRead = createAsyncThunk('notifications/markRead', wrap(async (id) => {

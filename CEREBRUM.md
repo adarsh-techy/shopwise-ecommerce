@@ -53,27 +53,34 @@ shopwise/
 ├── backend/
 │   ├── src/
 │   │   ├── app.js              Express app: security, JSON, CORS, rate limit, routes, errors
-│   │   ├── server.js           connects MongoDB, starts HTTP, unpaid-order sweep, graceful shutdown
+│   │   ├── server.js           connects MongoDB, starts HTTP and jobs, graceful shutdown
 │   │   ├── config/             env.js (reads and checks settings), db.js (connection, transactions)
-│   │   ├── routes/index.js     every route, with its auth and validation
+│   │   ├── routes/             one file per area (auth, user, category, product, cart, order, admin,
+│   │   │                       system) + guards.js (adminOnly, optionalAuth, idParam); index.js joins them
 │   │   ├── controllers/        read the request, call a service, send the response
 │   │   ├── services/           business rules (orders, stock, categories, payments, ...)
 │   │   ├── models/             Mongoose schemas and indexes
 │   │   ├── middleware/         auth, validation, rate limit, request id/logging, upload, errors
-│   │   ├── validators/         Joi schemas for every body and query
-│   │   └── utils/              AppError, pagination, caches, cookies, dates, Indian states
+│   │   ├── validators/         Joi schemas, one file per area; common.js shared; index.js joins them
+│   │   ├── jobs/               expireUnpaidOrders.js (cancels unpaid online orders every minute)
+│   │   ├── constants/          indianStates.js
+│   │   └── utils/              AppError, response (ok/created/noContent), pagination, caches, cookies, dates
 │   ├── scripts/                seed.js, postman.js, openapi.js
-│   ├── tests/                  Jest + Supertest suites
+│   ├── tests/                  Jest + Supertest suites; helpers/ (in-memory DB setup, test env)
 │   ├── .env.example            every setting, explained
 │   └── Dockerfile
 ├── frontend/
 │   ├── src/
-│   │   ├── pages/              storefront pages
-│   │   ├── admin/              admin panel pages
+│   │   ├── pages/              store/ (shop, cart, checkout, orders), auth/ (login, register,
+│   │   │                       passwords), admin/ (admin panel), NotFound.jsx
+│   │   ├── components/         ui/ (buttons, toast, cropper), catalog/, cart/, orders/, admin/
 │   │   ├── layouts/            StoreLayout, AdminLayout
 │   │   ├── features/           Redux slices (auth, cart, products, categories, orders, ...)
-│   │   ├── common/             api client, components, payments, utils, styles, constants
-│   │   └── App.jsx             routes
+│   │   ├── app/                Redux store and hooks
+│   │   ├── api/                fetch client (tokens, auto refresh)
+│   │   ├── lib/                razorpay.js (online payment)
+│   │   ├── utils/, constants/, styles/
+│   │   └── App.jsx             routes; imports use '@/...' (= src/)
 │   ├── nginx.conf, Dockerfile, .env.example
 ├── docs/                       ecommerce.postman_collection.json, openapi.json, screenshots/
 ├── docker-compose.yml, .env.example (for Docker)
@@ -277,11 +284,14 @@ payment, Razorpay (mocked API), cart, clients, dashboard, notifications, audit, 
 
 ## 11. Conventions
 
-- Thin controllers, rules in services, validation in `validators/schemas.js`, one error handler.
-- Throw `AppError(message, status)`; never send errors by hand.
+- Thin controllers, rules in services, validation in `validators/<area>.js`, routes in `routes/<area>.routes.js`, one error handler.
+- Throw `AppError(message, status)`; never send errors by hand. Send success with `ok`, `created`, `noContent` (`utils/response.js`).
+- Frontend shared pieces: `utils/format.js` (money, day, dateTime, plural), `styles/classes.js` (table, card, filter classes),
+  `app/thunk.js` (Redux thunk error wrapper), `components/` (reusable UI). Add new shared code there, not inside a page.
 - No comments in source code (project rule); names explain the code, the README and this file explain the design.
 - Money in rupees in the database, paise only when talking to Razorpay.
 - Dates for reports use India time (`Asia/Kolkata`).
+- Frontend imports use `@/` for `src/` (no `../../`).
 - Every new route: add validation, tests, and entries in `scripts/postman.js` and `scripts/openapi.js`.
 
 ---

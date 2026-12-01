@@ -1,7 +1,7 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { addItem } from '../features/cart/cartSlice';
-import { selectUser } from '../features/auth/authSlice';
+import { addItem } from '@/features/cart/cartSlice';
+import { selectUser } from '@/features/auth/authSlice';
 
 export const useAppDispatch = useDispatch;
 export const useAppSelector = useSelector;

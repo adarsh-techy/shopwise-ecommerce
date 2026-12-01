@@ -256,16 +256,18 @@ in tests. `GET /api/health` returns 503 when the database is down, which the Doc
 backend/
   src/
     config/        env + db connection
-    models/        User, Category, Product, Order, Cart
-    validators/    Joi schemas
-    middleware/    auth, validation, rate limit, error handler
+    routes/        one file per area (*.routes.js) + guards.js
+    validators/    Joi schemas, one file per area
+    middleware/    auth, validation, rate limit, request id, upload, error handler
     controllers/   thin request/response layer
-    services/      business logic (auth, users, categories, products, carts, orders)
-    utils/         AppError, asyncHandler, pagination, escapeRegex
-    routes/
-  scripts/seed.js
-  tests/           integration tests (supertest)
-frontend/          React + Vite app
+    services/      business logic (auth, users, categories, products, carts, orders, payments)
+    models/        User, Category, Product, Order, Cart, RefreshToken, Notification, AuditLog
+    jobs/          background jobs (unpaid order expiry)
+    constants/     fixed lists (Indian states)
+    utils/         AppError, asyncHandler, response helpers, pagination, caches, dates
+  scripts/         seed, Postman and OpenAPI generators
+  tests/           integration tests (supertest); helpers/ for setup
+frontend/          React + Vite app (see frontend/README.md)
 docs/              Postman collection, screenshots
 ```
 

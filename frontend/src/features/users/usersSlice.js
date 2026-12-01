@@ -1,13 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { api } from '../../common/api/client';
-
-const wrap = (fn) => async (arg, thunk) => {
-  try {
-    return await fn(arg);
-  } catch (e) {
-    return thunk.rejectWithValue(e.message);
-  }
-};
+import { api } from '@/api/client';
+import { wrap } from '@/app/thunk';
 
 export const fetchUsers = createAsyncThunk('users/fetch', wrap(async (params) => {
   const r = await api.get('/users', params);

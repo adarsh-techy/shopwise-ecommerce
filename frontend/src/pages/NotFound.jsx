@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
-import Logo from '../common/components/Logo.jsx';
+import Logo from '@/components/ui/Logo.jsx';
 
 export default function NotFound({ admin = false, title, message }) {
   const navigate = useNavigate();

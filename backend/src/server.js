@@ -3,18 +3,13 @@ const app = require('./app');
 const { connectDb } = require('./config/db');
 const { port } = require('./config/env');
 const audit = require('./services/auditService');
-const { expireUnpaid } = require('./services/orderService');
+const { startExpireUnpaidOrders } = require('./jobs/expireUnpaidOrders');
 
 async function start() {
   await connectDb();
   console.log('MongoDB connected');
   const server = app.listen(port, () => console.log(`API listening on :${port}`));
-  const sweep = setInterval(() => {
-    expireUnpaid()
-      .then((n) => n && console.log(`Cancelled ${n} unpaid online order(s)`))
-      .catch((err) => console.error('Unpaid order sweep failed:', err.message));
-  }, 60 * 1000);
-  sweep.unref();
+  startExpireUnpaidOrders();
 
   const shutdown = (signal) => {
     console.log(`${signal} received, shutting down`);

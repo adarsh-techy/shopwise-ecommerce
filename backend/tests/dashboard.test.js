@@ -2,7 +2,7 @@ const request = require('supertest');
 const app = require('../src/app');
 const Order = require('../src/models/Order');
 const { resolveRange } = require('../src/services/dashboardService');
-const { startDb, stopDb, clearDb, makeUser, bearer } = require('./setup');
+const { startDb, stopDb, clearDb, makeUser, bearer } = require('./helpers/setup');
 
 let admin;
 let customer;

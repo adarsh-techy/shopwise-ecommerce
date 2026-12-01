@@ -2,7 +2,7 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 const app = require('../src/app');
 const Product = require('../src/models/Product');
-const { startDb, stopDb, clearDb, makeUser, bearer } = require('./setup');
+const { startDb, stopDb, clearDb, makeUser, bearer } = require('./helpers/setup');
 
 beforeAll(startDb);
 afterAll(stopDb);

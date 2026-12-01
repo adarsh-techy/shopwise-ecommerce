@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { api } from '../../common/api/client';
-import { logout } from '../auth/authSlice';
+import { api } from '@/api/client';
+import { logout } from '@/features/auth/authSlice';
 
 export const fetchDashboard = createAsyncThunk('dashboard/fetch', async (range, { rejectWithValue }) => {
   try {

@@ -1,6 +1,6 @@
 const request = require('supertest');
 const app = require('../src/app');
-const { startDb, stopDb, bearer } = require('./setup');
+const { startDb, stopDb, bearer } = require('./helpers/setup');
 
 beforeAll(startDb);
 afterAll(stopDb);

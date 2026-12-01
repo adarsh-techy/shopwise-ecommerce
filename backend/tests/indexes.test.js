@@ -3,7 +3,7 @@ const User = require('../src/models/User');
 const Category = require('../src/models/Category');
 const Product = require('../src/models/Product');
 const Order = require('../src/models/Order');
-const { startDb, stopDb } = require('./setup');
+const { startDb, stopDb } = require('./helpers/setup');
 
 beforeAll(startDb);
 afterAll(stopDb);

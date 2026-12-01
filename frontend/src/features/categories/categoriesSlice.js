@@ -1,13 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { api } from '../../common/api/client';
-
-const wrap = (fn) => async (arg, thunk) => {
-  try {
-    return await fn(arg);
-  } catch (e) {
-    return thunk.rejectWithValue(e.message);
-  }
-};
+import { api } from '@/api/client';
+import { wrap } from '@/app/thunk';
 
 export const fetchCategoryTree = createAsyncThunk('categories/fetchTree', wrap(async () => (await api.get('/categories/tree')).data), {
   condition: (_, { getState }) => !getState().categories.loading,

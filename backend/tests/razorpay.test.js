@@ -8,7 +8,7 @@ const app = require('../src/app');
 const Order = require('../src/models/Order');
 const Product = require('../src/models/Product');
 const orderService = require('../src/services/orderService');
-const { startDb, stopDb, clearDb, makeUser, bearer } = require('./setup');
+const { startDb, stopDb, clearDb, makeUser, bearer } = require('./helpers/setup');
 
 const realFetch = global.fetch;
 let razorpayCalls;

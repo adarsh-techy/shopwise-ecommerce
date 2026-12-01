@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { api } from '../../common/api/client';
+import { api } from '@/api/client';
 
 const KEY = 'shop_cart';
 

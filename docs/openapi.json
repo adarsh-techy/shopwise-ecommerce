@@ -255,6 +255,9 @@
           "sku": {
             "type": "string"
           },
+          "image": {
+            "type": "string"
+          },
           "unitPrice": {
             "type": "number"
           },

@@ -1,7 +1,7 @@
 const request = require('supertest');
 const app = require('../src/app');
 const audit = require('../src/services/auditService');
-const { startDb, stopDb, clearDb, makeUser, bearer } = require('./setup');
+const { startDb, stopDb, clearDb, makeUser, bearer } = require('./helpers/setup');
 
 let admin;
 beforeAll(startDb);

@@ -63,7 +63,7 @@ const schemas = {
   },
   OrderItem: {
     type: 'object',
-    properties: { product: id, name: { type: 'string' }, sku: { type: 'string' }, unitPrice: { type: 'number' }, quantity: { type: 'integer' }, lineTotal: { type: 'number' } },
+    properties: { product: id, name: { type: 'string' }, sku: { type: 'string' }, image: { type: 'string' }, unitPrice: { type: 'number' }, quantity: { type: 'integer' }, lineTotal: { type: 'number' } },
   },
   Order: {
     type: 'object',

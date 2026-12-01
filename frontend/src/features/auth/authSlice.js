@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { api, getToken, setToken } from '../../common/api/client';
+import { api, getToken, setToken } from '@/api/client';
 
 const fail = (e, { rejectWithValue }) => rejectWithValue(e.message);
 
@@ -7,7 +7,7 @@ export const bootstrapAuth = createAsyncThunk('auth/bootstrap', async () => {
   if (!getToken()) return null;
   try {
     return (await api.get('/users/me')).data;
-  } catch (e) {
+  } catch {
     setToken(null);
     return null;
   }

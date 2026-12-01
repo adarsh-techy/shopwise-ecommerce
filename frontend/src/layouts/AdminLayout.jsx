@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '../app/hooks';
-import { logout, selectUser } from '../features/auth/authSlice';
-import { fetchRecentNotifications } from '../features/notifications/notificationsSlice';
-import Logo from '../common/components/Logo.jsx';
-import { cn } from '../common/utils/cn';
-import NotificationBell from '../common/components/NotificationBell.jsx';
-import { useToast } from '../common/components/Toast.jsx';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { logout, selectUser } from '@/features/auth/authSlice';
+import { fetchRecentNotifications } from '@/features/notifications/notificationsSlice';
+import Logo from '@/components/ui/Logo.jsx';
+import { cn } from '@/utils/cn';
+import NotificationBell from '@/components/admin/NotificationBell.jsx';
+import { useToast } from '@/components/ui/Toast.jsx';
 import { FiActivity, FiArrowLeft, FiBell, FiChevronRight, FiUser, FiFolder, FiGrid, FiMenu, FiPackage, FiShoppingBag, FiShield, FiShoppingCart, FiUsers } from 'react-icons/fi';
 
 const POLL_MS = 30000;

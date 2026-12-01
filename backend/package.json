@@ -17,7 +17,7 @@
     "testEnvironment": "node",
     "testTimeout": 60000,
     "setupFiles": [
-      "./tests/env.js"
+      "./tests/helpers/env.js"
     ]
   },
   "license": "MIT",
