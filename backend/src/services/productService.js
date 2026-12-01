@@ -21,8 +21,7 @@ const SORTS = {
 const ON_SALE = { $and: [{ $ne: [{ $ifNull: ['$salePrice', null] }, null] }, { $lt: ['$salePrice', '$price'] }] };
 
 async function assertCategory(id) {
-  const exists = await Category.exists({ _id: id });
-  if (!exists) throw new AppError('Category not found', 404);
+  if (!(await categoryService.exists(id))) throw new AppError('Category not found', 404);
 }
 
 function assertSalePrice(product) {
@@ -40,32 +39,39 @@ async function create(data) {
   return product.save();
 }
 
-async function update(id, { expectedStock, ...data }) {
+async function update(id, changes) {
+  return (await updateWithBefore(id, changes)).product;
+}
+
+async function updateWithBefore(id, { expectedStock, ...data }) {
   const product = await Product.findById(id);
   if (!product) throw new AppError('Product not found', 404);
-  if (data.category) await assertCategory(data.category);
+  const before = product.toObject();
+  if (data.category && String(data.category) !== String(product.category)) await assertCategory(data.category);
 
   const { stock, ...rest } = data;
   product.set(rest);
   assertSalePrice(product);
   await product.validate();
 
-  if (stock !== undefined && stock !== product.stock) {
-    const filter = { _id: product._id };
-    if (expectedStock !== undefined) filter.stock = expectedStock;
-    const res = await Product.updateOne(filter, { $set: { stock } });
-    if (!res.matchedCount) {
-      throw new AppError('Stock changed while you were editing (orders came in). Reload the product and try again', 409);
-    }
-  }
+  const $set = Object.fromEntries(product.modifiedPaths({ includeChildren: false }).filter((p) => !p.includes('.')).map((p) => [p, product.get(p)]));
+  const stockChanges = stock !== undefined && stock !== product.stock;
+  if (stockChanges) $set.stock = stock;
+  if (!Object.keys($set).length) return { before, product };
 
-  if (product.isModified()) await product.save();
-  return Product.findById(product._id);
+  const filter = { _id: product._id };
+  if (stockChanges && expectedStock !== undefined) filter.stock = expectedStock;
+  const updated = await Product.findOneAndUpdate(filter, { $set }, { new: true });
+  if (!updated) {
+    throw new AppError('Stock changed while you were editing (orders came in). Reload the product and try again', 409);
+  }
+  return { before, product: updated };
 }
 
 async function remove(id) {
-  const product = await Product.findByIdAndDelete(id);
+  const product = await Product.findByIdAndDelete(id).lean();
   if (!product) throw new AppError('Product not found', 404);
+  return product;
 }
 
 const isHidden = (hidden, id) => hidden.some((h) => h.equals(id));
@@ -155,4 +161,4 @@ async function list(query, { adminView = false } = {}) {
   return { items, meta: pageMeta(total, page, limit) };
 }
 
-module.exports = { create, update, remove, getById, list };
+module.exports = { create, update, updateWithBefore, remove, getById, list };

@@ -10,6 +10,7 @@ import { CategoryPicker, flattenTree, pathTo } from '../common/components/Catego
 import { ErrorNote, Modal, Spinner } from '../common/components/ui.jsx';
 import { useToast } from '../common/components/Toast.jsx';
 import { cn } from '../common/utils/cn';
+import { CATEGORY_LEVELS, levelOf } from '../common/utils/categoryLevel';
 
 function findNode(tree, id) {
   for (const n of tree) {
@@ -119,6 +120,7 @@ function CategoryFormModal({ mode, initial, tree, original, busy, onSubmit, onCl
   const name = form.name.trim();
   const isTop = !form.parent;
   const path = form.parent ? pathTo(tree, form.parent)?.map((n) => n.name) || [] : [];
+  const level = levelOf(path.length);
   const moving = mode === 'edit' && String(form.parent || '') !== String(original.parent || '');
   const kids = original?.children.length || 0;
 
@@ -136,7 +138,14 @@ function CategoryFormModal({ mode, initial, tree, original, busy, onSubmit, onCl
   return (
     <Modal
       size="lg"
-      title={mode === 'add' ? (form.parent ? 'New subcategory' : 'New category') : `Edit "${original.name}"`}
+      title={
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span className={cn('truncate', level.text)}>{mode === 'add' ? `New ${level.label.toLowerCase()}` : `Edit "${original.name}"`}</span>
+          <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-[0.04em] uppercase ring-1', level.badge)}>
+            <span className={cn('size-1.5 rounded-full', level.dot)} />{level.label}
+          </span>
+        </span>
+      }
       subtitle={mode === 'add' ? 'Only the name is required.' : 'Change the details, move it, or hide it from shoppers.'}
       onClose={close}
       footer={
@@ -155,7 +164,7 @@ function CategoryFormModal({ mode, initial, tree, original, busy, onSubmit, onCl
             <h4 className={SECTION_TITLE}>Details</h4>
             <label className="field">
               <span className="flex items-center">Name <i className="ml-1 text-danger not-italic">*</i><span className={COUNT}>{form.name.length}/100</span></span>
-              <input autoFocus maxLength={100} value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder={form.parent ? 'e.g. Mobiles' : 'e.g. Electronics'} />
+              <input autoFocus maxLength={100} value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder={form.parent ? 'e.g. Mobiles' : 'e.g. Electronics'} className={cn('font-semibold', level.text, level.input)} />
             </label>
             <label className="field mb-0">
               <span className="flex items-center">Description<span className={COUNT}>{form.description.length}/500</span></span>
@@ -173,7 +182,7 @@ function CategoryFormModal({ mode, initial, tree, original, busy, onSubmit, onCl
                   {path.map((part, i) => (
                     <span key={`${part}-${i}`} className="inline-flex items-center gap-1.5">
                       {i > 0 && <span className="text-slate-300">›</span>}
-                      <strong className="text-blue-700">{part}</strong>
+                      <strong className={levelOf(i).text}>{part}</strong>
                     </span>
                   ))}
                 </>
@@ -187,7 +196,7 @@ function CategoryFormModal({ mode, initial, tree, original, busy, onSubmit, onCl
               <span className="mr-1 text-[12px] text-muted">Will be placed at</span>
               {['Top level', ...path, name || '(name)'].map((part, i, all) => (
                 <span key={`${part}-${i}`} className="inline-flex items-center gap-1.5">
-                  <span className={cn('rounded-md px-1.5 py-0.5', i === all.length - 1 ? 'bg-blue-100 font-semibold text-blue-700' : 'bg-blue-50 text-blue-600')}>{part}</span>
+                  <span className={cn('rounded-md px-1.5 py-0.5', i === 0 ? 'bg-slate-100 text-slate-600' : i === all.length - 1 ? cn('font-semibold', levelOf(i - 1).chipStrong) : levelOf(i - 1).chip)}>{part}</span>
                   {i < all.length - 1 && <span className="text-slate-300">›</span>}
                 </span>
               ))}
@@ -218,8 +227,9 @@ function CategoryFormModal({ mode, initial, tree, original, busy, onSubmit, onCl
             <div className={cn('flex items-center gap-3.5 rounded-xl border border-line bg-white p-3.5', !form.isActive && 'bg-slate-50')} style={{ '--h': hueOf(name || '?') }}>
               <Avatar name={name || '?'} image={isTop ? form.image : ''} large />
               <div className="min-w-0 flex-1">
+                <span className={cn('mb-0.5 inline-flex items-center gap-1.5 text-[10.5px] font-bold tracking-[0.05em] uppercase', level.text)}><span className={cn('size-1.5 rounded-full', level.dot)} />{level.label}</span>
                 <div className="flex items-center gap-2">
-                  <strong className={cn('truncate text-[15px] text-blue-700', !form.isActive && 'text-blue-400')}>{name || 'Category name'}</strong>
+                  <strong className={cn('truncate text-[15px]', form.isActive ? level.text : level.faded)}>{name || 'Category name'}</strong>
                   {!form.isActive && <span className="rounded-md bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.04em] text-muted uppercase">Hidden</span>}
                 </div>
                 <p className="mt-0.5 mb-0 line-clamp-2 text-[12.5px] text-muted">{form.description.trim() || (isTop ? 'Main category' : `Inside ${path.at(-1)}`)}</p>
@@ -245,20 +255,24 @@ function CategoryFormModal({ mode, initial, tree, original, busy, onSubmit, onCl
   );
 }
 
-const META = 'rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-600';
+const META = 'rounded-full px-2.5 py-0.5 text-xs font-medium';
 const CRUMB = 'rounded-md border-0 bg-transparent px-1 py-0.5 text-muted hover:bg-primary-soft hover:text-primary';
 
-function Tile({ node, onOpen }) {
+function Tile({ node, onOpen, depth }) {
+  const level = levelOf(depth);
   return (
     <button className={cn("group relative flex flex-col gap-3.5 overflow-hidden rounded-2xl border border-line bg-white p-[18px] text-left text-body transition-[translate,box-shadow,border-color] duration-[120ms] before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[hsl(var(--h)_70%_60%)] before:content-[''] hover:-translate-y-0.5 hover:border-[hsl(var(--h)_60%_80%)] hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)] max-sm:p-3.5", !node.isActive && 'bg-slate-50')} style={{ '--h': hueOf(node.name) }} onClick={() => onOpen(node._id)}>
       <div className="flex items-start justify-between gap-2">
         <Avatar name={node.name} image={node.parent ? '' : node.image} large />
         {!node.isActive && <span className="rounded-md bg-slate-200 px-1.5 py-0.5 text-[10.5px] font-bold tracking-[0.04em] text-muted uppercase">Hidden</span>}
       </div>
-      <strong className={cn('block text-base wrap-anywhere text-blue-700', !node.isActive && 'text-blue-400')}>{node.name}</strong>
+      <div>
+        <span className={cn('mb-1 inline-flex items-center gap-1.5 text-[10.5px] font-bold tracking-[0.05em] uppercase', level.text)}><span className={cn('size-1.5 rounded-full', level.dot)} />{level.label}</span>
+        <strong className={cn('block text-base wrap-anywhere', node.isActive ? level.text : level.faded)}>{node.name}</strong>
+      </div>
       <div className="flex flex-wrap gap-1.5">
-        <span className={META}>{plural(node.children.length, 'sub')}</span>
-        <span className={META}>{plural(node.totalProducts, 'product')}</span>
+        <span className={cn(META, level.chip)}>{plural(node.children.length, 'sub')}</span>
+        <span className={cn(META, level.chip)}>{plural(node.totalProducts, 'product')}</span>
       </div>
       <span className="absolute right-4 bottom-3.5 text-[22px] leading-none text-slate-300 transition-[translate,color] duration-[120ms] group-hover:translate-x-[3px] group-hover:text-[hsl(var(--h)_60%_50%)]" aria-hidden="true">›</span>
     </button>
@@ -328,7 +342,7 @@ export default function Categories() {
       .map((o) => {
         const path = pathTo(tree, o._id);
         const node = path.at(-1);
-        return { id: o._id, name: o.name, image: o.image, products: node.totalProducts, isActive: node.isActive, where: path.slice(0, -1).map((n) => n.name).join(' › ') || 'Top level' };
+        return { id: o._id, name: o.name, image: o.image, depth: path.length - 1, products: node.totalProducts, isActive: node.isActive, where: path.slice(0, -1).map((n) => n.name).join(' › ') || 'Top level' };
       });
   }, [tree, q]);
 
@@ -534,7 +548,7 @@ export default function Categories() {
                     >
                       <Avatar name={m.name} image={m.where === 'Top level' ? m.image : ''} />
                       <span className="min-w-0 flex-1">
-                        <strong className="block truncate text-[13.5px] text-blue-700">{mark(m.name)}</strong>
+                        <strong className={cn('block truncate text-[13.5px]', levelOf(m.depth).text)}>{mark(m.name)}</strong>
                         <small className="block truncate text-[11.5px] text-muted">{m.where}</small>
                       </span>
                       {!m.isActive && <span className="rounded bg-slate-100 px-1.5 text-[10px] font-bold text-muted uppercase">Hidden</span>}
@@ -585,20 +599,21 @@ export default function Categories() {
             <>
               <nav className="mb-2.5 flex flex-wrap items-center gap-0.5 text-[13.5px]" aria-label="Category path">
                 <button className={CRUMB} onClick={() => open('')}>All categories</button>
-                {trail.slice(0, -1).map((n) => (
+                {trail.slice(0, -1).map((n, i) => (
                   <span key={n._id}>
                     <i className="text-slate-300 not-italic">›</i>
-                    <button className={CRUMB} onClick={() => open(n._id)}>{n.name}</button>
+                    <button className={cn(CRUMB, 'font-semibold', levelOf(i).text)} onClick={() => open(n._id)}>{n.name}</button>
                   </span>
                 ))}
                 <i className="text-slate-300 not-italic">›</i>
-                <b className="px-1 py-0.5 text-blue-700">{current.name}</b>
+                <b className={cn('px-1 py-0.5', levelOf(trail.length - 1).text)}>{current.name}</b>
               </nav>
               <div className="card mb-5 flex flex-wrap items-center gap-4 px-5 py-[18px]">
                 <button className="size-10 shrink-0 rounded-xl border border-line bg-white text-[20px] text-ink hover:border-primary hover:text-primary" onClick={() => open(trail.length > 1 ? trail[trail.length - 2]._id : '')} aria-label="Back">‹</button>
                 <Avatar name={current.name} image={current.parent ? '' : current.image} large />
                 <div className="min-w-[180px] flex-1">
-                  <h2 className="m-0 text-[19px] wrap-anywhere text-blue-700">{current.name}</h2>
+                  <span className={cn('inline-flex items-center gap-1.5 text-[10.5px] font-bold tracking-[0.05em] uppercase', levelOf(trail.length - 1).text)}><span className={cn('size-1.5 rounded-full', levelOf(trail.length - 1).dot)} />{levelOf(trail.length - 1).label}</span>
+                  <h2 className={cn('m-0 text-[19px] wrap-anywhere', levelOf(trail.length - 1).text)}>{current.name}</h2>
                   <p className="mt-0.5 mb-0 text-[13.5px] text-muted">{current.children.length} subcategor{current.children.length === 1 ? 'y' : 'ies'} · {plural(current.totalProducts, 'product')}{current.description ? ` · ${current.description}` : ''}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
@@ -613,11 +628,18 @@ export default function Categories() {
             </>
           )}
 
-          <div className="mb-3 flex items-baseline justify-between gap-3">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
             <h3 className="m-0 text-[15px]">
               {current ? 'Subcategories' : 'Main categories'}
               <span className="ml-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-[12px] font-semibold text-muted tabular-nums">{items.length}</span>
             </h3>
+            <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] font-semibold max-sm:ml-0">
+              {CATEGORY_LEVELS.map((l, d) => (
+                <span key={l.label} className={cn('inline-flex items-center gap-1.5', l.text, d === Math.min(trail.length, CATEGORY_LEVELS.length - 1) ? '' : 'opacity-50')}>
+                  <span className={cn('size-2 rounded-full', l.dot)} />{l.label}
+                </span>
+              ))}
+            </div>
             {show !== 'all' && children.length !== items.length && (
               <button className="border-0 bg-transparent p-0 text-[12.5px] font-semibold text-primary hover:underline" onClick={() => setShow('all')}>
                 Showing {show} only · show all {children.length}
@@ -638,7 +660,7 @@ export default function Categories() {
             </div>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3.5 max-sm:grid-cols-2 max-sm:gap-2.5">
-              {items.map((n) => <Tile key={n._id} node={n} onOpen={open} />)}
+              {items.map((n) => <Tile key={n._id} node={n} onOpen={open} depth={trail.length} />)}
               <button className="grid min-h-[128px] place-items-center content-center gap-1.5 rounded-2xl border-2 border-dashed border-slate-300 bg-transparent font-semibold text-muted transition-colors duration-[120ms] hover:border-primary hover:bg-primary-soft hover:text-primary" onClick={startAdd}><b className="text-[26px] leading-none">+</b>{addLabel}</button>
             </div>
           )}

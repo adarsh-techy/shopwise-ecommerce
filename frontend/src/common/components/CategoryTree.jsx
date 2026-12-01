@@ -1,10 +1,11 @@
 import { FiChevronDown, FiChevronRight } from 'react-icons/fi';
 import { useEffect, useState } from 'react';
 import { cn } from '../utils/cn';
+import { levelOf } from '../utils/categoryLevel';
 
 const row = (active) => cn('flex items-center rounded-lg', active ? 'bg-primary-soft' : 'hover:bg-slate-50');
 const TOGGLE = 'inline-grid w-5 cursor-pointer place-items-center border-0 bg-transparent px-0 py-1.5 text-xs text-muted';
-const label = (active) => cn('flex-1 cursor-pointer border-0 bg-transparent px-1 py-[7px] text-left text-sm text-body', active && 'font-bold text-primary');
+const label = (active, depth) => cn('flex-1 cursor-pointer border-0 bg-transparent px-1 py-[7px] text-left text-sm text-body', depth != null && cn('font-medium', levelOf(depth).text), active && 'font-bold text-primary');
 
 const COUNT = 'ml-1 shrink-0 rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums';
 
@@ -27,7 +28,7 @@ function Node({ node, selected, onSelect, depth, counts }) {
         >
           {open ? <FiChevronDown size={14} /> : <FiChevronRight size={14} />}
         </button>
-        <button className={cn(label(selected === node._id), 'flex min-w-0 items-center justify-between')} onClick={() => onSelect(node._id)}>
+        <button className={cn(label(selected === node._id, depth), 'flex min-w-0 items-center justify-between')} onClick={() => onSelect(node._id)}>
           <span className="truncate">{node.name}</span>
           {counts && <span className={cn(COUNT, selected === node._id ? 'bg-white text-primary' : 'bg-slate-100 text-slate-500')}>{node.totalProducts}</span>}
         </button>

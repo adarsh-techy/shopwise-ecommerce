@@ -139,6 +139,13 @@ async function getSelfAndDescendantIds(id) {
   return all.filter((c) => String(c._id) === key || c.ancestors.some((a) => String(a) === key)).map((c) => c._id);
 }
 
+async function exists(id) {
+  const key = String(id);
+  const all = await snapshot();
+  if (all.some((c) => String(c._id) === key)) return true;
+  return Boolean(await Category.exists({ _id: id }));
+}
+
 async function getHiddenIds() {
   const all = await snapshot();
   const off = new Set(all.filter((c) => !c.isActive).map((c) => String(c._id)));
@@ -174,4 +181,4 @@ async function getById(id, { onlyActive = false } = {}) {
   return category;
 }
 
-module.exports = { create, update, remove, list, getById, getTree, getSelfAndDescendantIds, getHiddenIds };
+module.exports = { create, update, remove, list, getById, getTree, getSelfAndDescendantIds, getHiddenIds, exists };

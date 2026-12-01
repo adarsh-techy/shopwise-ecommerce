@@ -14,6 +14,7 @@ const ACTIONS = [
   'user.temp_password',
   'order.status',
   'order.cancel',
+  'order.paid',
   'auth.login',
   'auth.login_failed',
   'auth.logout',

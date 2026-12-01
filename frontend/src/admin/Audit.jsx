@@ -52,6 +52,7 @@ const ACTIONS = {
   'user.role': 'Changed role',
   'order.status': 'Changed order status',
   'order.cancel': 'Order cancelled by customer',
+  'order.paid': 'Order paid online',
   'auth.login': 'Signed in',
   'auth.login_failed': 'Failed sign-in',
   'auth.logout': 'Signed out',

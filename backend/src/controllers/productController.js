@@ -1,6 +1,5 @@
 const productService = require('../services/productService');
 const audit = require('../services/auditService');
-const Product = require('../models/Product');
 
 const ref = (p) => ({ type: 'product', id: p._id, label: `${p.name} (${p.sku})` });
 const asyncHandler = require('../utils/asyncHandler');
@@ -14,16 +13,14 @@ exports.create = asyncHandler(async (req, res) => {
 });
 
 exports.update = asyncHandler(async (req, res) => {
-  const before = await Product.findById(req.params.id).lean();
-  const product = await productService.update(req.params.id, req.body);
+  const { before, product } = await productService.updateWithBefore(req.params.id, req.body);
   const changes = audit.diff('product', before, product);
   if (changes.length) audit.record(req, { action: 'product.update', entity: ref(product), changes });
   res.json({ success: true, data: product });
 });
 
 exports.remove = asyncHandler(async (req, res) => {
-  const before = await Product.findById(req.params.id).lean();
-  await productService.remove(req.params.id);
+  const before = await productService.remove(req.params.id);
   audit.record(req, { action: 'product.delete', entity: ref(before), changes: audit.snapshot('product', before, 'from') });
   res.status(204).send();
 });

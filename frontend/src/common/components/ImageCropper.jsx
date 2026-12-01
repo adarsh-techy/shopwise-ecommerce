@@ -208,8 +208,8 @@ export default function ImageCropper({ file, size = 512, busy = false, onCancel,
           </div>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <p className="mt-0 mb-2 text-xs font-semibold tracking-[0.05em] text-muted uppercase">Preview</p>
+        <div className="min-w-[200px] flex-1 max-sm:w-full">
+          <p className="mt-0 mb-2 text-xs font-semibold tracking-[0.05em] text-muted uppercase">How it will look</p>
           {renderPreview ? (
             renderPreview((px, className = '') => (
               <div className={cn('relative shrink-0 overflow-hidden bg-white', className)} style={{ width: px, height: px }}>
@@ -218,7 +218,7 @@ export default function ImageCropper({ file, size = 512, busy = false, onCancel,
             ))
           ) : (
           <>
-          <div className="flex items-end gap-3">
+          <div className="flex flex-wrap items-end gap-3">
             {[72, 44, 32].map((px) => (
               <div key={px} className="relative shrink-0 overflow-hidden rounded-[22%] border border-line bg-white" style={{ width: px, height: px }}>
                 {src && <img src={src} alt="" className="absolute top-0 left-0 max-w-none origin-top-left" style={layer(px / VIEW)} />}

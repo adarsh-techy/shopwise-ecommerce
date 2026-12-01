@@ -72,6 +72,8 @@ describe('razorpay online payment', () => {
     const ok = await verify(order._id, { razorpayOrderId: 'order_TEST1', razorpayPaymentId: 'pay_ABC', razorpaySignature: good });
     expect(ok.status).toBe(200);
     expect(ok.body.data.payment).toMatchObject({ status: 'paid', razorpayPaymentId: 'pay_ABC' });
+    await require('../src/services/auditService').flush();
+    expect(await require('../src/models/AuditLog').countDocuments({ action: 'order.paid' })).toBe(1);
     expect((await verify(order._id, { razorpayOrderId: 'order_TEST1', razorpayPaymentId: 'pay_ABC', razorpaySignature: good })).status).toBe(200);
     expect((await request(app).post(`/api/orders/${order._id}/pay`).set(bearer(customer.token))).status).toBe(409);
   });
